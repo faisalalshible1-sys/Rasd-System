@@ -773,12 +773,13 @@
         "planning_qa",
         "safety",
         "security",
-        "chat",
-        "print",
-        "manual",
         "stores",
         "maintenance",
-        "procurement"
+        "procurement",
+        "accounts",
+        "chat",
+        "print",
+        "manual"
       ]
     },
     "ui.motion": "full",
