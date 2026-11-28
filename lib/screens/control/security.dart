@@ -370,10 +370,10 @@ class _SecuritySectionState extends State<SecuritySection> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final tip in const [
-                'مضبوط: كلمة المرور 10 أحرف على الأقل، وحدود محاولات الدخول منخفضة، والتحقق بخطوتين بتطبيق المصادقة مع إنهاء الجلسة التي لا يُدخَل رمزها خلال 15 دقيقة.',
+                'مضبوط: كلمة المرور 12 حرفاً على الأقل في التطبيق مع فحص التسريبات (اضبط Minimum password length على 12 في Authentication ← Providers ← Email)، وحدود محاولات الدخول منخفضة، والتحقق بخطوتين بتطبيق المصادقة مع إنهاء الجلسة التي لا يُدخَل رمزها خلال 15 دقيقة.',
                 'مضبوط: بريد المكتب (Gmail) مربوط لإرسال رسائل الدخول والاستعادة، و«Confirm email» مفعّل: يؤكد كل حساب جديد بريده قبل أول دخول، ثم ينتظر تفعيل المدير.',
-                'مضبوط: روابط استعادة كلمة المرور تفتح نسخة الويب، ونسخة الويب على Netlify مفتوحة للجميع (والنسخ التجريبية مقفلة).',
-                'خطة Pro فقط: «Prevent use of leaked passwords» والمدة القصوى للجلسة. القفل التلقائي عند الخمول يعمل من التطبيق بديلاً عنها.',
+                'روابط استعادة كلمة المرور تعود إلى نسخة الويب المفتوحة: اجعل Site URL في Authentication ← URL Configuration عنوان GitHub Pages أو rasd-system.rbcs.ly، وأدرجهما في Redirect URLs.',
+                'خطة Pro فقط: «Prevent use of leaked passwords» والمدة القصوى للجلسة. بديلاهما في التطبيق: فحص كلمات المرور المسرَّبة عند إنشائها، والقفل التلقائي عند الخمول.',
                 'Project Settings ← API: لا تشارك المفتاح السري (secret / service_role) مع أحد، وغيّره فوراً إن تسرّب.',
               ])
                 Padding(

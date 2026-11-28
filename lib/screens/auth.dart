@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -7,10 +8,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../app_state.dart';
 import '../models.dart';
+import '../services/pwned.dart';
 import '../ui/motion.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'home_shell.dart';
+
+/// عنوان نسخة الويب المفتوحة دون استعلام ولا جزء (لرابط استعادة كلمة المرور).
+String _webHome() {
+  final u = Uri.base;
+  return Uri(scheme: u.scheme, host: u.host, port: u.hasPort ? u.port : null, path: u.path.isEmpty ? '/' : u.path).toString();
+}
 
 /// يقرر ما يُعرض: الدخول، أو رمز التحقق، أو تفعيل التحقق بخطوتين، أو انتظار التفعيل، أو التطبيق.
 class AuthGate extends StatefulWidget {
@@ -369,7 +377,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  static bool _strong(String p) => p.length >= 10 && RegExp(r'[A-Za-z؀-ۿ]').hasMatch(p) && RegExp(r'\d').hasMatch(p);
+  static bool _strong(String p) => strongPassword(p);
 
   Future<void> _submit() async {
     final email = _email.text.trim();
@@ -384,7 +392,7 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     if (_signUp && !_strong(password)) {
-      setState(() => _error = 'كلمة المرور 10 أحرف على الأقل، وفيها حروف وأرقام.');
+      setState(() => _error = 'كلمة المرور $passwordRule.');
       return;
     }
     if (!_signUp && password.isEmpty) {
@@ -396,6 +404,16 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     setState(() => _busy = true);
+    if (_signUp) {
+      final problem = await passwordProblem(password);
+      if (problem != null) {
+        if (mounted) setState(() {
+          _busy = false;
+          _error = problem;
+        });
+        return;
+      }
+    }
     final auth = Supabase.instance.client.auth;
     try {
       if (_signUp) {
@@ -429,7 +447,8 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() => _busy = true);
     try {
-      await Supabase.instance.client.auth.resetPasswordForEmail(email);
+      // في الويب يعود رابط الاستعادة إلى النسخة المفتوحة نفسها (يلزم إدراجها في Redirect URLs في Supabase)
+      await Supabase.instance.client.auth.resetPasswordForEmail(email, redirectTo: kIsWeb ? _webHome() : null);
       if (mounted) setState(() => _info = 'أُرسل إلى بريدك رابط لتعيين كلمة مرور جديدة.');
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e));
@@ -529,7 +548,7 @@ class _LoginScreenState extends State<LoginScreen> {
               onSubmitted: (_) => _busy ? null : _submit(),
               autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
               decoration: fieldDeco('كلمة المرور',
-                  helper: _signUp ? '10 أحرف على الأقل، وفيها حروف وأرقام' : null,
+                  helper: _signUp ? passwordRule : null,
                   prefixIcon: const Icon(Icons.lock_outline),
                   suffix: IconButton(
                     tooltip: _obscure ? 'إظهار' : 'إخفاء',
@@ -627,7 +646,7 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
   Future<void> _save() async {
     final p = _p1.text;
     if (!_LoginScreenState._strong(p)) {
-      setState(() => _error = 'كلمة المرور 10 أحرف على الأقل، وفيها حروف وأرقام.');
+      setState(() => _error = 'كلمة المرور $passwordRule.');
       return;
     }
     if (p != _p2.text) {
@@ -638,6 +657,14 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
       _busy = true;
       _error = null;
     });
+    final problem = await passwordProblem(p);
+    if (problem != null) {
+      if (mounted) setState(() {
+        _busy = false;
+        _error = problem;
+      });
+      return;
+    }
     try {
       await Supabase.instance.client.auth.updateUser(UserAttributes(password: p));
       widget.onDone();

@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app_state.dart';
 import '../config.dart';
 import '../models.dart';
+import '../services/pwned.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'auth.dart';
@@ -97,7 +98,7 @@ class _AccountPageState extends State<AccountPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(controller: p1, obscureText: true, textDirection: TextDirection.ltr, decoration: fieldDeco('كلمة المرور الجديدة', helper: '10 أحرف على الأقل، وفيها حروف وأرقام')),
+                  TextField(controller: p1, obscureText: true, textDirection: TextDirection.ltr, decoration: fieldDeco('كلمة المرور الجديدة', helper: passwordRule)),
                   const SizedBox(height: 12),
                   TextField(controller: p2, obscureText: true, textDirection: TextDirection.ltr, decoration: fieldDeco('تأكيدها', error: error)),
                 ],
@@ -108,8 +109,8 @@ class _AccountPageState extends State<AccountPage> {
               FilledButton(
                 onPressed: () {
                   final p = p1.text;
-                  if (p.length < 10 || !RegExp(r'\d').hasMatch(p) || !RegExp(r'[A-Za-z؀-ۿ]').hasMatch(p)) {
-                    setLocal(() => error = 'كلمة المرور 10 أحرف على الأقل، وفيها حروف وأرقام.');
+                  if (!strongPassword(p)) {
+                    setLocal(() => error = 'كلمة المرور $passwordRule.');
                     return;
                   }
                   if (p != p2.text) {
@@ -126,6 +127,11 @@ class _AccountPageState extends State<AccountPage> {
       },
     );
     if (ok != true) return;
+    final problem = await passwordProblem(p1.text);
+    if (problem != null) {
+      if (mounted) showToast(context, problem, error: true);
+      return;
+    }
     try {
       await Supabase.instance.client.auth.updateUser(UserAttributes(password: p1.text));
       if (mounted) showToast(context, 'تغيّرت كلمة المرور');
