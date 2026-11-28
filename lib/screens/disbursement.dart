@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../disbursement.dart';
-import '../guarantees.dart' show FinAccount;
 import '../models.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -28,13 +27,8 @@ class _DisbursementsPageState extends State<DisbursementsPage> {
     }
   }
 
-  String _extractLabel(AppState app, ContractExtract e) {
-    final p = app.projects.where((x) => x.id == e.projectId).firstOrNull;
-    return '${p?.shortName ?? 'عقد'} — ${e.title}';
-  }
-
   Future<void> _request(AppState app) async {
-    final exts = app.extracts.where((e) => (e.status == 'approved' || e.status == 'referred') && app.extractRemainingOf(e) > 0).toList();
+    final exts = app.payableExtracts;
     final accs = app.finAccounts.where((a) => a.active && a.glAccountId != null).toList();
     if (exts.isEmpty) {
       showToast(context, 'لا مستخلص معتمد له متبقٍ للصرف', error: true);
@@ -51,7 +45,7 @@ class _DisbursementsPageState extends State<DisbursementsPage> {
       sections: [
         PmSection('الطلب', [
           PmField('extract', 'المستخلص', PmKind.select, required: true, full: true, options: [
-            for (final e in exts) (e.id, '${_extractLabel(app, e)} — المتبقي ${fmtMoney(app.extractRemainingOf(e))}'),
+            for (final e in exts) (e.id, '${e.label} — المتبقي ${fmtMoney(e.remaining)}'),
           ]),
           const PmField('amount', 'المبلغ', PmKind.decimal, required: true),
           PmField('account', 'الحساب المالي', PmKind.select, required: true, options: [
@@ -77,8 +71,7 @@ class _DisbursementsPageState extends State<DisbursementsPage> {
     if (ok && mounted) showToast(context, 'رُفع طلب الصرف للمراجعة');
   }
 
-  Future<void> _retention(AppState app, ContractExtract e) async {
-    final p = app.projects.where((x) => x.id == e.projectId).firstOrNull;
+  Future<void> _retention(AppState app, DisbExtract e) async {
     final ok = await showPmForm(
       context,
       title: 'تسجيل المحتجز ضماناً',
@@ -86,7 +79,7 @@ class _DisbursementsPageState extends State<DisbursementsPage> {
       sections: [
         const PmSection('الجهة', [PmField('party', 'الجهة (المقاول)', PmKind.text, required: true, max: 120, full: true)]),
       ],
-      values: {'party': p?.company ?? ''},
+      values: {'party': e.company},
       onSave: (d) => app.registerRetentionGuarantee(e.id, '${d['party']}'.trim()),
     );
     if (ok && mounted) showToast(context, 'سُجّل المحتجز ضماناً');
@@ -178,17 +171,17 @@ class _DisbursementsPageState extends State<DisbursementsPage> {
         else
           for (final d in list)
             Builder(builder: (context) {
-              final e = app.extracts.where((x) => x.id == d.extractId).firstOrNull;
+              final e = app.disbExtract(d.extractId);
               final acc = app.finAccounts.where((a) => a.id == d.accountId).firstOrNull;
               final tone = d.isApproved ? sem.ok : (d.isOpen ? sem.wip : (d.status == 'returned' ? sem.danger : sem.muted));
-              final needRetention = e != null && e.retention > 0 && !app.finGuarantees.any((g) => g.extractId == e.id);
+              final needRetention = e != null && e.needsRetention;
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Text(e == null ? 'مستخلص' : _extractLabel(app, e), style: const TextStyle(fontWeight: FontWeight.w700))),
+                      Expanded(child: Text(e?.label ?? 'مستخلص', style: const TextStyle(fontWeight: FontWeight.w700))),
                       ToneBadge(d.statusLabel, color: tone),
                     ]),
                     const SizedBox(height: 4),

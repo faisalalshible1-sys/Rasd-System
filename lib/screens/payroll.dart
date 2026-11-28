@@ -318,7 +318,7 @@ class _PayrollEmployeesPageState extends State<PayrollEmployeesPage> {
                       onPressed: () async {
                         final ok = await confirmDialog(context,
                             title: 'حذف الموظف', message: 'يُحذف «${e.name}» من السجل. من له كشوف يُوقَف ولا يُحذف.', confirmLabel: 'حذف', danger: true);
-                        if (ok && mounted) await _run(context, () => app.deleteFinEmployee(e.id), 'حُذف الموظف');
+                        if (ok && context.mounted) await _run(context, () => app.deleteFinEmployee(e.id), 'حُذف الموظف');
                       },
                       icon: const Icon(Icons.delete_outline_rounded),
                       label: const Text('حذف الموظف'),
@@ -564,7 +564,7 @@ class _PayrollSheetPageState extends State<PayrollSheetPage> {
                 onPressed: () async {
                   final ok = await confirmDialog(context,
                       title: 'اعتماد الكشف', message: 'يُعتمد كشف ${periodLabel(_period)} بصافي ${fmtMoney(t.net)}، ولا يُعدَّل بعده إلا بتراجع مسجَّل.', confirmLabel: 'اعتماد');
-                  if (ok && mounted) await _run(context, () => app.approvePayroll(_period), 'اعتُمد الكشف');
+                  if (ok && context.mounted) await _run(context, () => app.approvePayroll(_period), 'اعتُمد الكشف');
                 },
                 icon: const Icon(Icons.verified_outlined),
                 label: const Text('اعتماد'),
@@ -582,7 +582,7 @@ class _PayrollSheetPageState extends State<PayrollSheetPage> {
                 tooltip: 'حذف الكشف',
                 onPressed: () async {
                   final ok = await confirmDialog(context, title: 'حذف الكشف', message: 'يُحذف مسودة كشف ${periodLabel(_period)}.', confirmLabel: 'حذف', danger: true);
-                  if (ok && mounted) await _run(context, () => app.deletePayroll(_period), 'حُذف الكشف');
+                  if (ok && context.mounted) await _run(context, () => app.deletePayroll(_period), 'حُذف الكشف');
                 },
                 icon: const Icon(Icons.delete_outline_rounded),
               ),

@@ -360,5 +360,6 @@ jobs:
           APK: dist/dc-app-arm64.apk
           APK_ARM32: dist/dc-app-arm32.apk
           WINDOWS_SETUP: dist/dc-app-setup.exe
-          WEB_URL: ${{ needs.web.outputs.url }}
+          # رابط الويب: Netlify إن نُشر عليه، وإلا نسخة GitHub Pages؛ فتُحوَّل النسخ القديمة إلى النسخة الحالية
+          WEB_URL: ${{ needs.web.outputs.url || needs.web.outputs.pages_url }}
         run: python3 tool/publish_release.py

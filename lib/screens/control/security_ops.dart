@@ -7,7 +7,7 @@ import '../../ui/motion.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import 'control_panel.dart';
-import 'security.dart' show deviceIcon, deviceName;
+import 'security.dart' show deviceName;
 import 'user_details.dart';
 
 /// المراقبة والإجراءات الأمنية (للمدير وCISO): التنبيهات، وسجل الأجهزة، والحركة الدقيقة لكل حساب،
@@ -523,7 +523,6 @@ class _SecurityOpsSectionState extends State<SecurityOpsSection> {
 
   // ---------------------------------------------------------------- الحسابات
   Widget _accountsView(BuildContext context, AppState app) {
-    final sem = Sem.of(context);
     final list = [..._users]..sort((a, b) {
         final la = a['locked_until'] != null ? 0 : 1, lb = b['locked_until'] != null ? 0 : 1;
         if (la != lb) return la.compareTo(lb);

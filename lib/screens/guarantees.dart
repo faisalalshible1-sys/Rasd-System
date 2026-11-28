@@ -4,7 +4,6 @@ import '../app_state.dart';
 import '../guarantees.dart';
 import '../models.dart';
 import '../print/export_dialog.dart';
-import '../print/model.dart' show fmtNumber;
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'pm_common.dart';
@@ -243,7 +242,7 @@ class _GuaranteesPageState extends State<GuaranteesPage> {
                         TextButton(
                           onPressed: () async {
                             final ok = await confirmDialog(context, title: 'حذف الضمان', message: 'يُحذف هذا الضمان من السجل.', confirmLabel: 'حذف', danger: true);
-                            if (ok && mounted) await _run(context, () => app.deleteFinGuarantee(g.id), 'حُذف الضمان');
+                            if (ok && context.mounted) await _run(context, () => app.deleteFinGuarantee(g.id), 'حُذف الضمان');
                           },
                           child: const Text('حذف'),
                         ),
@@ -253,7 +252,7 @@ class _GuaranteesPageState extends State<GuaranteesPage> {
                           onPressed: () async {
                             final ok = await confirmDialog(context,
                                 title: 'الموافقة على الاسترداد', message: 'يُعدّ ضمان «${g.party}» (${fmtMoney(g.amount)}) مُستَرَدّاً.', confirmLabel: 'موافقة');
-                            if (ok && mounted) await _run(context, () => app.decideGuaranteeRelease(g.id, true), 'وُوفق على الاسترداد');
+                            if (ok && context.mounted) await _run(context, () => app.decideGuaranteeRelease(g.id, true), 'وُوفق على الاسترداد');
                           },
                           child: const Text('موافقة'),
                         ),

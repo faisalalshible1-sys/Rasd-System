@@ -110,3 +110,58 @@ double balanceAfterDisbursements(double balance, Iterable<FinDisbursement> disbu
   }
   return round3(balance - out);
 }
+
+/// مستخلص قابل للصرف كما تعيده fin_disb_extracts() (الترحيل 56): يراه صاحب الصلاحية المالية وإن لم يرَ العقود.
+class DisbExtract {
+  const DisbExtract({
+    required this.id,
+    required this.projectId,
+    required this.projectLabel,
+    required this.seq,
+    required this.kind,
+    required this.status,
+    required this.net,
+    required this.paid,
+    required this.retention,
+    required this.remaining,
+    required this.retentionRegistered,
+    this.refNo = '',
+    this.company = '',
+  });
+
+  final String id;
+  final String projectId;
+  final String projectLabel;
+  final int seq;
+  final String kind;
+  final String refNo;
+  final String status;
+  final double net;
+  final double paid;
+  final double retention;
+  final double remaining;
+  final bool retentionRegistered;
+  final String company;
+
+  /// «مستخلص رقم 3 (م-3)» أو «مستخلص ختامي» كما في بطاقة المستخلص.
+  String get title => 'مستخلص ${kind == 'final' ? 'ختامي' : 'رقم $seq'}${refNo.isNotEmpty ? ' ($refNo)' : ''}';
+  String get label => '$projectLabel — $title';
+  bool get payable => (status == 'approved' || status == 'referred') && remaining > 0;
+  bool get needsRetention => retention > 0 && !retentionRegistered;
+
+  factory DisbExtract.fromMap(Map<String, dynamic> m) => DisbExtract(
+        id: '${m['id'] ?? ''}',
+        projectId: '${m['project_id'] ?? ''}',
+        projectLabel: '${m['project_label'] ?? ''}',
+        seq: (m['seq'] as num?)?.toInt() ?? 0,
+        kind: '${m['kind'] ?? 'interim'}',
+        refNo: '${m['ref_no'] ?? ''}',
+        status: '${m['status'] ?? ''}',
+        net: _n(m['net']),
+        paid: _n(m['paid']),
+        retention: _n(m['retention']),
+        remaining: _n(m['remaining']),
+        retentionRegistered: m['retention_registered'] == true,
+        company: '${m['company'] ?? ''}',
+      );
+}

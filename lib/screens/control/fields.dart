@@ -19,7 +19,7 @@ class _FieldsSectionState extends State<FieldsSection> {
 
   Future<void> _edit(AppState app, CustomField? f) async {
     final res = await showDialog<_FieldDraft>(context: context, builder: (_) => _FieldEditorDialog(field: f, app: app));
-    if (res == null) return;
+    if (res == null || !mounted) return;
     setState(() => _busy = true);
     await runAction(
       context,
