@@ -56,4 +56,17 @@ void main() {
     expect(x.holds, true);
     expect(x.methodLabel, 'صك');
   });
+
+  test('DisbExtract: العنوان والقابلية للصرف والمحتجز', () {
+    final x = DisbExtract.fromMap({'id': 'e', 'project_id': 'p', 'project_label': 'عقد الصرف', 'seq': 3, 'kind': 'interim', 'ref_no': 'م-3',
+      'status': 'approved', 'net': 95000, 'paid': 40000, 'retention': 5000, 'remaining': 55000, 'retention_registered': false, 'company': 'شركة'});
+    expect(x.title, 'مستخلص رقم 3 (م-3)');
+    expect(x.label, 'عقد الصرف — مستخلص رقم 3 (م-3)');
+    expect(x.payable, true);
+    expect(x.needsRetention, true);
+    final f = DisbExtract.fromMap({'id': 'f', 'kind': 'final', 'status': 'paid', 'remaining': 0, 'retention_registered': true, 'retention': 10});
+    expect(f.title, 'مستخلص ختامي');
+    expect(f.payable, false);
+    expect(f.needsRetention, false);
+  });
 }

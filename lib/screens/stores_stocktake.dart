@@ -404,7 +404,7 @@ class _StocktakeDetailPageState extends State<StocktakeDetailPage> {
     final actions = <Widget>[
       if (canEdit) ...[
         OutlinedButton.icon(onPressed: _busy ? null : () => _addItem(app, c), icon: const Icon(Icons.add_rounded), label: const Text('صنف بلا رصيد')),
-        OutlinedButton.icon(onPressed: _busy ? null : () => _save(app, c).then((ok) => ok && mounted ? showToast(context, 'حُفظ العدّ') : null), icon: const Icon(Icons.save_outlined), label: const Text('حفظ')),
+        OutlinedButton.icon(onPressed: _busy ? null : () => _save(app, c).then((ok) => ok && context.mounted ? showToast(context, 'حُفظ العدّ') : null), icon: const Icon(Icons.save_outlined), label: const Text('حفظ')),
         FilledButton.icon(onPressed: _busy ? null : () => _submit(app, c), icon: const Icon(Icons.send_rounded), label: const Text('تقديم للقرار')),
       ],
       if (c.isSubmitted && app.canStocktakeDecide) ...[

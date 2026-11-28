@@ -922,7 +922,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                   _editWork(app, p, w);
                 } else if (v == 'values') {
                   final ok = await showWorkValuesDialog(context, app, p, w);
-                  if (ok && mounted) {
+                  if (ok && context.mounted) {
                     showToast(context, 'حُفظت قيم البند');
                     _loadSide();
                   }
@@ -1030,7 +1030,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
               Text('سُجّل أن ${engineerKindLabel(kind)} لا ينطبق على هذا العقد.', style: TextStyle(color: sem.muted, fontSize: 12.5)),
               if (canNa)
                 TextButton.icon(
-                  onPressed: busyNa ? null : () => _change(p, form!, FormStatus.todo),
+                  onPressed: busyNa ? null : () => _change(p, form, FormStatus.todo),
                   icon: const Icon(Icons.undo_rounded, size: 18),
                   label: const Text('يلزم تكليف'),
                 ),
@@ -1044,7 +1044,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
               Text('لم يُكلَّف أحد بعد.', style: TextStyle(color: sem.muted, fontSize: 12.5)),
               if (canNa)
                 TextButton.icon(
-                  onPressed: busyNa ? null : () => _change(p, form!, FormStatus.na),
+                  onPressed: busyNa ? null : () => _change(p, form, FormStatus.na),
                   icon: const Icon(Icons.block_outlined, size: 18),
                   label: const Text('لا ينطبق'),
                 ),

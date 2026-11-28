@@ -811,7 +811,8 @@ class ExtractsCard extends StatelessWidget {
     final v5 = app.v5Ready;
     final payments = v5 ? app.paymentsOf(x.id) : const <ExtractPayment>[];
     final remaining = math.max(0.0, roundMoney(x.net - x.paidAmount));
-    final payable = v5 && (x.status == 'approved' || x.status == 'referred') && remaining > 0;
+    // الدفعة المباشرة للمدير وحده بعد دورة «اعتماد الصرف» (الإصدار 3.4.0)؛ وغيره يطلب الصرف من صفحتها
+    final payable = v5 && (app.isDirector || !app.v35Ready) && (x.status == 'approved' || x.status == 'referred') && remaining > 0;
     final period = [if (x.periodFrom != null) dayText(x.periodFrom), if (x.periodTo != null) dayText(x.periodTo)].join(' — ');
     final paidRatio = x.net <= 0 ? 0.0 : (x.paidAmount / x.net).clamp(0, 1).toDouble();
     final canDeletePayment = editable && (!x.isPaid || app.isDirector);
@@ -1471,7 +1472,12 @@ class _ExtractDialogState extends State<ExtractDialog> {
         ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)])
         : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [a, const SizedBox(height: 10), b]);
     final payable = _status == 'approved' || _status == 'referred' || _status == 'paid';
-    final statuses = [for (final s in extractStatuses) if (s != 'referred' || app.v5Ready || _status == 'referred') s];
+    // «مدفوع» تأتي من دورة اعتماد الصرف لغير المدير (الإصدار 3.4.0)
+    final viaCycle = app.v35Ready && !app.isDirector;
+    final statuses = [
+      for (final s in extractStatuses)
+        if ((s != 'referred' || app.v5Ready || _status == 'referred') && (s != 'paid' || !viaCycle || _status == 'paid')) s
+    ];
     final retRate = _retRate;
     final retChips = _retOff ? const <double>[] : (<double>{retRate, 0.05, 0.10}.where((r) => r > 0).toList()..sort());
     final advSuggest = app.v5Ready ? app.suggestedAdvanceRecovery(widget.project, _v('gross'), excludeExtractId: x?.id) : 0.0;
@@ -1664,10 +1670,12 @@ class _ExtractDialogState extends State<ExtractDialog> {
                         Text(money(_paid), style: _tabular.copyWith(fontWeight: FontWeight.w700, color: sem.ok)),
                       ]),
                       const SizedBox(height: 4),
-                      Text('يُدار المدفوع من سجل الدفعات في بطاقة المستخلص (تسجيل دفعة أو حذفها).',
+                      Text(viaCycle ? 'يُدار المدفوع من صفحة «اعتماد الصرف» (طلب فمراجعة فاعتماد).' : 'يُدار المدفوع من سجل الدفعات في بطاقة المستخلص (تسجيل دفعة أو حذفها).',
                           style: TextStyle(color: sem.muted, fontSize: 11.5)),
                     ]),
                   )
+                else if (viaCycle)
+                  const InfoBanner(text: 'الدفع يُسجَّل من صفحة «اعتماد الصرف» في قسم المالية بعد المراجعة المالية والاعتماد.', level: 'info')
                 else
                   pair(
                     Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1686,7 +1694,7 @@ class _ExtractDialogState extends State<ExtractDialog> {
                     ]),
                     DayField(label: 'تاريخ الدفع', value: _paidOn, onChanged: (d) => setState(() => _paidOn = d)),
                   ),
-                if (app.v5Ready && !_hasLedger)
+                if (app.v5Ready && !_hasLedger && !viaCycle)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text('للدفعات الجزئية بتواريخها وأرقامها استخدم «تسجيل دفعة» من قائمة المستخلص بعد حفظه.',

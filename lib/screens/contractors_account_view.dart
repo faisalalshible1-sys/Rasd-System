@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../app_state.dart';
 import '../contractor_account.dart';
 import '../models.dart';
 import '../print/export_dialog.dart';

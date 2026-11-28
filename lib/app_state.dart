@@ -252,6 +252,8 @@ class AppState extends ChangeNotifier {
   // اعتماد الصرف (الترحيل 51)
   bool v35Ready = false;
   List<FinDisbursement> finDisbursements = [];
+  List<DisbExtract> disbExtracts = [];
+  bool disbExtractsReady = false;
   RealtimeChannel? _channel35;
   Timer? _disbDebounce;
   Timer? _financeDebounce;
@@ -2232,6 +2234,53 @@ class AppState extends ChangeNotifier {
       finDisbursements = [];
       v35Ready = false;
     }
+    // المستخلصات القابلة للصرف بصلاحية مالية (الترحيل 56)؛ قبل الترحيل تبقى فارغة وتعمل الصفحة بمستخلصات العقود
+    disbExtractsReady = false;
+    if (v35Ready && canSeeFinanceSection) {
+      try {
+        final xs = await client.rpc('fin_disb_extracts');
+        disbExtracts = [for (final m in (xs as List)) DisbExtract.fromMap(Map<String, dynamic>.from(m as Map))];
+        disbExtractsReady = true;
+      } catch (_) {
+        disbExtracts = [];
+      }
+    } else {
+      disbExtracts = [];
+    }
+  }
+
+  /// مستخلص قابل للصرف بمعرّفه: من قائمة الصلاحية المالية، وإلا من مستخلصات العقود (قبل الترحيل 56).
+  DisbExtract? disbExtract(String id) {
+    for (final e in disbExtracts) {
+      if (e.id == id) return e;
+    }
+    if (disbExtractsReady) return null;
+    for (final e in extracts) {
+      if (e.id != id) continue;
+      final p = projects.where((x) => x.id == e.projectId).firstOrNull;
+      return DisbExtract(
+        id: e.id,
+        projectId: e.projectId,
+        projectLabel: p?.shortName ?? 'عقد',
+        seq: e.seq,
+        kind: e.isFinal ? 'final' : 'interim',
+        refNo: e.refNo,
+        status: e.status,
+        net: e.net,
+        paid: e.paidAmount,
+        retention: e.retention,
+        remaining: extractRemainingOf(e),
+        retentionRegistered: finGuarantees.any((g) => g.extractId == e.id),
+        company: p?.company ?? '',
+      );
+    }
+    return null;
+  }
+
+  /// المستخلصات التي يُطلب صرفها: معتمدة أو محالة ولها متبقٍّ.
+  List<DisbExtract> get payableExtracts {
+    if (disbExtractsReady) return disbExtracts.where((e) => e.payable).toList();
+    return [for (final e in extracts) if (disbExtract(e.id) case final d? when d.payable) d];
   }
 
   void _scheduleDisbReload() {
@@ -4052,6 +4101,8 @@ class AppState extends ChangeNotifier {
     _channel34 = null;
     v35Ready = false;
     finDisbursements = [];
+    disbExtracts = [];
+    disbExtractsReady = false;
     _disbDebounce?.cancel();
     final old35r = _channel35;
     if (old35r != null) client.removeChannel(old35r);

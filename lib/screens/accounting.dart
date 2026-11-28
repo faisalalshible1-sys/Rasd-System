@@ -669,7 +669,7 @@ class _LedgerPageState extends State<LedgerPage> {
           SectionCard(
             title: selected!.label,
             icon: Icons.menu_book_outlined,
-            subtitle: 'افتتاحي ${fmtMoney(ledger.opening)} · ختامي ${fmtMoney(ledger.closing)} (${glDebitNormal(selected!.type) ? 'مدين طبيعي' : 'دائن طبيعي'})',
+            subtitle: 'افتتاحي ${fmtMoney(ledger.opening)} · ختامي ${fmtMoney(ledger.closing)} (${glDebitNormal(selected.type) ? 'مدين طبيعي' : 'دائن طبيعي'})',
             child: ledger.rows.isEmpty
                 ? const Text('لا حركة على الحساب في هذه الفترة.')
                 : Column(children: [

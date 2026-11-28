@@ -286,3 +286,9 @@ $P -d dctest -f "$DIR/migrations/20261216000055_rate_limit.sql" >/dev/null 2>&1 
 $P -d dctest -1 -f "$DIR/rollbacks/20261216000055_rate_limit_down.sql" >/dev/null && echo "PASS: التراجع عن الترحيل 55"
 $P -d dctest -1 -f "$DIR/migrations/20261216000055_rate_limit.sql" >/dev/null && echo "PASS: إعادة الترحيل 55 بعد التراجع في معاملة واحدة"
 psql -h "$H" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -d dctest -f "$DIR/tests/137_rate_limit_test.sql" 2>&1 | sed 's/^psql:[^ ]* //' | grep -v '^$'
+# إصلاحات المراجعة الشاملة (الترحيل 56)
+$P -d dctest -f "$DIR/migrations/20261217000056_review_fixes.sql" >/dev/null 2>&1 || $P -d dctest -f "$DIR/migrations/20261217000056_review_fixes.sql"
+$P -d dctest -f "$DIR/migrations/20261217000056_review_fixes.sql" >/dev/null 2>&1 || $P -d dctest -f "$DIR/migrations/20261217000056_review_fixes.sql"
+$P -d dctest -1 -f "$DIR/rollbacks/20261217000056_review_fixes_down.sql" >/dev/null && echo "PASS: التراجع عن الترحيل 56"
+$P -d dctest -1 -f "$DIR/migrations/20261217000056_review_fixes.sql" >/dev/null && echo "PASS: إعادة الترحيل 56 بعد التراجع في معاملة واحدة"
+psql -h "$H" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -d dctest -f "$DIR/tests/138_review_fixes_test.sql" 2>&1 | sed 's/^psql:[^ ]* //' | grep -v '^$'
