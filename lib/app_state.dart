@@ -5941,7 +5941,7 @@ String friendlyError(Object e) {
       return 'إنشاء الحسابات متوقف في إعدادات Supabase. على مدير المنظومة تفعيل الدخول بالبريد والسماح بالتسجيل.';
     }
     if (m.contains('logins are disabled')) return 'الدخول بالبريد متوقف في إعدادات Supabase. تواصل مع مدير المنظومة.';
-    if (m.contains('password')) return 'كلمة المرور قصيرة أو ضعيفة. استخدم 10 أحرف على الأقل، وفيها حروف وأرقام.';
+    if (m.contains('password')) return 'كلمة المرور قصيرة أو ضعيفة. استخدم 12 حرفاً على الأقل، وفيها حروف وأرقام.';
     if (m.contains('rate limit')) return 'محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.';
     if (m.contains('database error saving new user')) return 'التسجيل في المنظومة مغلق حالياً بقرار مدير المكتب.';
     if (m.contains('invalid totp') || m.contains('invalid code') || (m.contains('mfa') && m.contains('invalid'))) {
