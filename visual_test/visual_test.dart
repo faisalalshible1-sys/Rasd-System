@@ -2269,25 +2269,6 @@ void main() {
     await _shot(tester, 'z0_gl_journal_light', app, _scaffold(const JournalPage()), size: const Size(1440, 1300));
     await _shot(tester, 'z1_gl_ledger_light', app, _scaffold(const LedgerPage()), size: const Size(1440, 1500));
 
-    // ---- الجرد ----
-    app.stocktake = vst.StocktakingData(
-      counts: [
-        vst.StCount.fromMap({'id': 'c1', 'count_no': 'ST-2026-0003', 'warehouse_id': 'wm', 'status': 'submitted', 'blind': true, 'created_at': _iso(3),
-          'created_by': 'u-2', 'submitted_at': _iso(1), 'submitted_by': 'u-2', 'note': 'جرد ربع سنوي'}),
-        vst.StCount.fromMap({'id': 'c0', 'count_no': 'ST-2026-0002', 'warehouse_id': 'wm', 'status': 'closed', 'blind': false, 'created_at': _iso(95),
-          'created_by': 'u-2', 'submitted_at': _iso(94), 'decided_at': _iso(93), 'decided_by': 'u-dir', 'decision_note': 'اعتُمدت التسوية'}),
-      ],
-      lines: [
-        vst.StCountLine.fromMap({'id': 'cl1', 'count_id': 'c1', 'item_id': app.stores.items.first.id, 'system_qty': 40, 'counted_qty': 38, 'variance': -2, 'note': 'رزمتان تالفتان'}),
-        if (app.stores.items.length > 1)
-          vst.StCountLine.fromMap({'id': 'cl2', 'count_id': 'c1', 'item_id': app.stores.items[1].id, 'system_qty': 12, 'counted_qty': 12, 'variance': 0}),
-        if (app.stores.items.length > 2)
-          vst.StCountLine.fromMap({'id': 'cl3', 'count_id': 'c1', 'item_id': app.stores.items[2].id, 'system_qty': 5, 'counted_qty': 6, 'variance': 1}),
-      ],
-    );
-    await _shot(tester, 'x5_stocktake_light', app, _scaffold(const StocktakePage()), size: const Size(1440, 1100));
-    await _shot(tester, 'x6_stocktake_detail_light', app, const StocktakeDetailPage(countId: 'c1'), size: const Size(1200, 1500));
-
     // الأقسام الرئيسية كاملة بعد الإضافات
     app.v12Ready = true;
     app.v13Ready = true;
@@ -2507,6 +2488,25 @@ void main() {
     await _shot(tester, 'v5_custody_light', app, _scaffold(const StoresCustodyPage()), size: const Size(1440, 1200));
     await _shot(tester, 'v6_mine_custody_mobile', app, _scaffold(const StoresMinePage()), size: const Size(400, 2000));
     await _shot(tester, 'v7_setup_policies_light', app, _scaffold(const StoresSetupPage()), size: const Size(1440, 3000));
+    // ---- الجرد ----
+    app.stocktake = vst.StocktakingData(
+      counts: [
+        vst.StCount.fromMap({'id': 'c1', 'count_no': 'ST-2026-0003', 'warehouse_id': 'wm', 'status': 'submitted', 'blind': true, 'created_at': _iso(3),
+          'created_by': 'u-2', 'submitted_at': _iso(1), 'submitted_by': 'u-2', 'note': 'جرد ربع سنوي'}),
+        vst.StCount.fromMap({'id': 'c0', 'count_no': 'ST-2026-0002', 'warehouse_id': 'wm', 'status': 'closed', 'blind': false, 'created_at': _iso(95),
+          'created_by': 'u-2', 'submitted_at': _iso(94), 'decided_at': _iso(93), 'decided_by': 'u-dir', 'decision_note': 'اعتُمدت التسوية'}),
+      ],
+      lines: [
+        vst.StCountLine.fromMap({'id': 'cl1', 'count_id': 'c1', 'item_id': app.stores.items.first.id, 'system_qty': 40, 'counted_qty': 38, 'variance': -2, 'note': 'رزمتان تالفتان'}),
+        if (app.stores.items.length > 1)
+          vst.StCountLine.fromMap({'id': 'cl2', 'count_id': 'c1', 'item_id': app.stores.items[1].id, 'system_qty': 12, 'counted_qty': 12, 'variance': 0}),
+        if (app.stores.items.length > 2)
+          vst.StCountLine.fromMap({'id': 'cl3', 'count_id': 'c1', 'item_id': app.stores.items[2].id, 'system_qty': 5, 'counted_qty': 6, 'variance': 1}),
+      ],
+    );
+    await _shot(tester, 'x5_stocktake_light', app, _scaffold(const StocktakePage()), size: const Size(1440, 1100));
+    await _shot(tester, 'x6_stocktake_detail_light', app, const StocktakeDetailPage(countId: 'c1'), size: const Size(1200, 1500));
+
     app.openSection('stores');
     await _shot(tester, 'v8_stores_nav_light', app, const HomeShell(), size: const Size(1440, 1300));
     app.manualAnchor = '34_stores';
