@@ -76,6 +76,24 @@ import 'package:dc_app/screens/swot_presentation.dart';
 import 'package:dc_app/ui/slideshow.dart';
 import 'package:dc_app/ui/theme.dart';
 import 'package:dc_app/ui/widgets.dart' show confirmDialog;
+import 'package:dc_app/maintenance.dart' as vmt;
+import 'package:dc_app/procurement.dart' as vpr;
+import 'package:dc_app/payroll.dart' as vpay;
+import 'package:dc_app/guarantees.dart' as vgu;
+import 'package:dc_app/accounting.dart' as vgl;
+import 'package:dc_app/disbursement.dart' as vds;
+import 'package:dc_app/finance_rates.dart' as vfr;
+import 'package:dc_app/milestones.dart' as vms;
+import 'package:dc_app/stocktaking.dart' as vst;
+import 'package:dc_app/screens/maintenance.dart' show MaintDashboardPage, MaintRequestsPage, MaintPlansPage, MaintAlertsPage, MtRequestPage;
+import 'package:dc_app/screens/procurement.dart' show ProcDashboardPage, ProcRequestsPage, ProcOrdersPage, ProcSuppliersPage, PrRequestPage;
+import 'package:dc_app/screens/payroll.dart' show PayrollEmployeesPage, PayrollAttendancePage, PayrollSheetPage;
+import 'package:dc_app/screens/guarantees.dart' show GuaranteesPage, TransfersPage;
+import 'package:dc_app/screens/accounting.dart' show ChartOfAccountsPage, JournalPage, LedgerPage;
+import 'package:dc_app/screens/disbursement.dart' show DisbursementsPage;
+import 'package:dc_app/screens/accounts.dart' show AccountsRatesPage, AccountsDeductionsPage, AccountsPermsPage;
+import 'package:dc_app/screens/stores_stocktake.dart' show StocktakePage, StocktakeDetailPage;
+import 'package:dc_app/screens/milestones.dart' show MilestonesPage, KpiPage;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -1927,6 +1945,353 @@ void main() {
         size: const Size(400, 1300), dark: true);
     app.manualAnchor = '07_finance';
     await _shot(tester, 's7_manual_finance_light', app, _scaffold(const ManualPage()), size: const Size(1440, 5200));
+  });
+
+  // ---------------------------------------------------------------
+  // الأقسام المضافة حديثاً (للفيديو التعريفي): الصيانة، المشتريات، الجرد،
+  // المعالم والمؤشرات، والمالية والمرتبات. كل البيانات وهمية.
+  // ---------------------------------------------------------------
+  testWidgets('new sections', (tester) async {
+    final app = _sampleState();
+    await _preload(tester);
+    app.v22Ready = true;
+    app.v24Ready = true;
+    app.v25Ready = true;
+    app.v29Ready = true;
+    app.v31Ready = true;
+    app.v32Ready = true;
+    app.v33Ready = true;
+    app.v34Ready = true;
+    app.v35Ready = true;
+    final now = DateTime.now();
+    String at(int hoursAgo) => now.subtract(Duration(hours: hoursAgo)).toIso8601String();
+    final month = DateTime(now.year, now.month);
+    String per(int back) => vpay.periodIso(DateTime(month.year, month.month - back));
+
+    // ---- الصيانة ----
+    app.maint = vmt.MaintenanceData(
+      locations: [
+        for (final l in [
+          {'id': 'b1', 'kind': 'building', 'name': 'المبنى الرئيسي'},
+          {'id': 'f1', 'kind': 'floor', 'name': 'الطابق الأول', 'parent_id': 'b1'},
+          {'id': 'r12', 'kind': 'room', 'name': 'قاعة الاجتماعات', 'parent_id': 'f1'},
+          {'id': 'b2', 'kind': 'building', 'name': 'مبنى الخدمات'},
+        ])
+          vmt.MtLocation.fromMap(l),
+      ],
+      assets: [
+        vmt.MtAssetRef.fromMap({'id': 'a1', 'tag': 'HVAC-0007', 'name': 'مكيف سبليت 24 ألف وحدة', 'location_id': 'r12', 'status': 'in_use', 'warranty_until': _day(-40)}),
+        vmt.MtAssetRef.fromMap({'id': 'a2', 'tag': 'GEN-0001', 'name': 'مولد كهربائي احتياطي', 'location_id': 'b2', 'status': 'in_use'}),
+      ],
+      employees: [
+        vmt.MtEmployeeRef.fromMap({'id': 'e3', 'emp_no': 'E-200', 'name': 'عمر الهادي'}),
+        vmt.MtEmployeeRef.fromMap({'id': 'e5', 'emp_no': 'E-202', 'name': 'محمود الفرجاني'}),
+      ],
+      technicians: [
+        vmt.MtTechnician.fromMap({'employee_id': 'e3', 'name': 'عمر الهادي', 'emp_no': 'E-200', 'trade': 'electrical', 'phone': '0912345678', 'active': true, 'has_account': true}),
+        vmt.MtTechnician.fromMap({'employee_id': 'e5', 'name': 'محمود الفرجاني', 'emp_no': 'E-202', 'trade': 'hvac', 'phone': '0923456789', 'active': true}),
+      ],
+      requests: [
+        for (final r in [
+          ('m1', 'MR-2026-0041', 'انقطاع الكهرباء في الطابق الأول', 'electrical', 'urgent', 'in_progress', 'e3', 'f1', 6, null),
+          ('m2', 'MR-2026-0040', 'المكيف لا يبرد في قاعة الاجتماعات', 'hvac', 'high', 'assigned', 'e5', 'r12', 20, 'a1'),
+          ('m3', 'MR-2026-0039', 'تسرب مياه في دورة المياه', 'plumbing', 'normal', 'new', null, 'f1', 30, null),
+          ('m4', 'MR-2026-0038', 'كسر في مقبض باب المخزن', 'carpentry', 'low', 'on_hold', 'e3', 'b2', 80, null),
+          ('m5', 'MR-2026-0037', 'صيانة دورية للمولد الاحتياطي', 'electrical', 'normal', 'done', 'e3', 'b2', 120, 'a2'),
+          ('m6', 'MR-2026-0036', 'تعطل الطابعة الشبكية', 'it', 'normal', 'closed', 'e3', 'f1', 200, null),
+        ])
+          vmt.MtRequest.fromMap({
+            'id': r.$1, 'req_no': r.$2, 'title': r.$3, 'description': 'بلاغ تجريبي للعرض: ${r.$3}.', 'category': r.$4, 'priority': r.$5,
+            'status': r.$6, 'source': r.$2 == 'MR-2026-0037' ? 'plan' : 'report', 'assignee_id': r.$7, 'assignee_name': r.$7 == null ? '' : (r.$7 == 'e3' ? 'عمر الهادي' : 'محمود الفرجاني'),
+            'location_id': r.$8, 'asset_id': r.$10, 'asset_name': r.$10 == null ? '' : (r.$10 == 'a1' ? 'مكيف سبليت 24 ألف وحدة' : 'مولد كهربائي احتياطي'),
+            'reporter_name': 'هدى العبيدي', 'reporter_dept': 'مكتب المدير', 'reporter_id': 'u-2', 'reported_at': at(r.$9),
+            'assigned_at': r.$7 == null ? null : at(r.$9 - 1), 'started_at': r.$6 == 'in_progress' || r.$6 == 'done' || r.$6 == 'closed' ? at(r.$9 - 2) : null,
+            'on_hold_at': r.$6 == 'on_hold' ? at(40) : null, 'hold_reason': r.$6 == 'on_hold' ? 'بانتظار توريد قطعة الغيار' : '',
+            'done_at': r.$6 == 'done' || r.$6 == 'closed' ? at(r.$9 - 20) : null, 'closed_at': r.$6 == 'closed' ? at(r.$9 - 30) : null,
+            'resolution': r.$6 == 'done' || r.$6 == 'closed' ? 'تم الإصلاح واختبار التشغيل.' : '', 'rating': r.$6 == 'closed' ? 5 : null,
+            'due_at': now.add(Duration(hours: r.$5 == 'urgent' ? 2 : 48 - r.$9)).toIso8601String(), 'updated_at': at(1), 'vendor': '', 'place_note': '',
+          }),
+      ],
+      plans: [
+        vmt.MtPlan.fromMap({'id': 'pl1', 'plan_no': 'MP-001', 'title': 'صيانة دورية للمولد الاحتياطي', 'category': 'electrical', 'priority': 'normal',
+          'interval_unit': 'month', 'interval_count': 1, 'start_date': _day(200), 'next_due': _day(-6), 'last_done': _day(24), 'seq': 7, 'lead_days': 7,
+          'asset_id': 'a2', 'asset_name': 'مولد كهربائي احتياطي', 'assignee_id': 'e3', 'active': true, 'checklist': 'الزيت، الفلاتر، البطارية، تشغيل تجريبي'}),
+        vmt.MtPlan.fromMap({'id': 'pl2', 'plan_no': 'MP-002', 'title': 'تنظيف فلاتر المكيفات', 'category': 'hvac', 'priority': 'normal',
+          'interval_unit': 'month', 'interval_count': 3, 'start_date': _day(300), 'next_due': _day(-20), 'last_done': _day(70), 'seq': 3, 'lead_days': 7,
+          'assignee_id': 'e5', 'active': true, 'checklist': 'فك الفلاتر وغسلها وفحص التصريف'}),
+        vmt.MtPlan.fromMap({'id': 'pl3', 'plan_no': 'MP-003', 'title': 'فحص طفايات الحريق', 'category': 'safety', 'priority': 'high',
+          'interval_unit': 'year', 'interval_count': 1, 'start_date': _day(330), 'next_due': _day(-35), 'seq': 1, 'active': true, 'vendor': 'شركة الأمان للإطفاء'}),
+      ],
+      alerts: [
+        vmt.MtAlert.fromMap({'kind': 'overdue', 'severity': 'high', 'ref_kind': 'request', 'ref_id': 'm1', 'title': 'MR-2026-0041 · انقطاع الكهرباء في الطابق الأول', 'detail': 'تجاوز مهلة البلاغ العاجل', 'since': at(4)}),
+        vmt.MtAlert.fromMap({'kind': 'unassigned', 'severity': 'medium', 'ref_kind': 'request', 'ref_id': 'm3', 'title': 'MR-2026-0039 · تسرب مياه في دورة المياه', 'detail': 'لم يُسند منذ يوم', 'since': at(30)}),
+        vmt.MtAlert.fromMap({'kind': 'on_hold', 'severity': 'medium', 'ref_kind': 'request', 'ref_id': 'm4', 'title': 'MR-2026-0038 · كسر في مقبض باب المخزن', 'detail': 'معلّق منذ يومين', 'since': at(40)}),
+        vmt.MtAlert.fromMap({'kind': 'warranty', 'severity': 'low', 'ref_kind': 'asset', 'ref_id': 'a1', 'title': 'HVAC-0007 · مكيف سبليت 24 ألف وحدة', 'detail': 'ينتهي الضمان خلال 40 يوماً', 'since': at(2)}),
+      ],
+    );
+    await _shot(tester, 'w0_maint_dashboard_light', app, _scaffold(const MaintDashboardPage()), size: const Size(1440, 1700));
+    await _shot(tester, 'w1_maint_requests_light', app, _scaffold(const MaintRequestsPage()), size: const Size(1440, 1500));
+    await _shot(tester, 'w2_maint_request_light', app, const MtRequestPage(requestId: 'm2'), size: const Size(1200, 1800));
+    await _shot(tester, 'w3_maint_plans_light', app, _scaffold(const MaintPlansPage()), size: const Size(1440, 1200));
+    await _shot(tester, 'w4_maint_alerts_light', app, _scaffold(const MaintAlertsPage()), size: const Size(1440, 1100));
+
+    // ---- المشتريات ----
+    app.proc = vpr.ProcurementData(
+      suppliers: [
+        vpr.PrSupplier.fromMap({'id': 's1', 'name': 'شركة الأفق للقرطاسية', 'contact': 'علي الورفلي', 'phone': '0911112233', 'email': 'sales@ofuq.ly', 'active': true}),
+        vpr.PrSupplier.fromMap({'id': 's2', 'name': 'مؤسسة النخبة للتجهيزات', 'contact': 'سالم بن عامر', 'phone': '0922223344', 'active': true}),
+        vpr.PrSupplier.fromMap({'id': 's3', 'name': 'مكتبة المعرفة', 'phone': '0913334455', 'active': true}),
+      ],
+      items: [
+        vpr.PrItemRef.fromMap({'id': 'i1', 'code': 'PAP-001', 'name': 'ورق تصوير A4', 'kind': 'consumable', 'available': 4}),
+        vpr.PrItemRef.fromMap({'id': 'i2', 'code': 'OFE-014', 'name': 'حبر طابعة ليزر', 'kind': 'consumable', 'available': 0}),
+        vpr.PrItemRef.fromMap({'id': 'i3', 'code': 'FUR-003', 'name': 'كرسي مكتب', 'kind': 'asset', 'available': 0}),
+      ],
+      requests: [
+        for (final r in [
+          ('q1', 'PR-2026-0012', 'مستلزمات طباعة للربع الأول', 'reviewed', 'high', 5),
+          ('q2', 'PR-2026-0011', 'كراسي لقاعة الاجتماعات', 'ordered', 'normal', 15),
+          ('q3', 'PR-2026-0010', 'ورق تصوير للأقسام', 'fulfilled', 'normal', 25),
+          ('q4', 'PR-2026-0013', 'أجهزة قياس ليزر للمهندسين', 'submitted', 'urgent', 1),
+          ('q5', 'PR-2026-0009', 'شاشات عرض للقاعة', 'rejected', 'low', 40),
+        ])
+          vpr.PrRequest.fromMap({'id': r.$1, 'req_no': r.$2, 'title': r.$3, 'status': r.$4, 'priority': r.$5, 'department_id': 'dad',
+            'requester_id': 'u-2', 'requester_name': 'هدى العبيدي', 'reason': 'احتياج تشغيلي للمكتب', 'needed_by': _day(-10),
+            'created_at': _iso(r.$6), 'submitted_at': _iso(r.$6), 'reviewed_at': r.$4 == 'submitted' ? null : _iso(r.$6 - 1),
+            'decided_at': const ['ordered', 'rejected'].contains(r.$4) ? _iso(r.$6 - 2) : null, 'decided_by': 'u-dir',
+            'decision_note': r.$4 == 'rejected' ? 'يؤجَّل للعام القادم' : '', 'review_note': 'لا يكفي المتاح في المخزن', 'updated_at': _iso(1)}),
+      ],
+      lines: [
+        vpr.PrLine.fromMap({'id': 'l1', 'request_id': 'q1', 'line_no': 1, 'item_id': 'i2', 'name': 'حبر طابعة ليزر', 'qty': 12, 'unit_name': 'علبة', 'stock_qty': 0}),
+        vpr.PrLine.fromMap({'id': 'l2', 'request_id': 'q1', 'line_no': 2, 'item_id': 'i1', 'name': 'ورق تصوير A4', 'qty': 40, 'unit_name': 'رزمة', 'stock_qty': 4}),
+        vpr.PrLine.fromMap({'id': 'l3', 'request_id': 'q2', 'line_no': 1, 'item_id': 'i3', 'name': 'كرسي مكتب', 'qty': 16, 'unit_name': 'قطعة', 'stock_qty': 0}),
+        vpr.PrLine.fromMap({'id': 'l4', 'request_id': 'q4', 'line_no': 1, 'name': 'جهاز قياس مسافات بالليزر', 'qty': 6, 'unit_name': 'جهاز', 'stock_qty': 0}),
+      ],
+      quotes: [
+        vpr.PrQuote.fromMap({'id': 'qo1', 'request_id': 'q1', 'supplier_id': 's1', 'total': 4380, 'delivery_days': 5, 'valid_until': _day(-20), 'selected': true}),
+        vpr.PrQuote.fromMap({'id': 'qo2', 'request_id': 'q1', 'supplier_id': 's2', 'total': 4710, 'delivery_days': 3, 'valid_until': _day(-15)}),
+        vpr.PrQuote.fromMap({'id': 'qo3', 'request_id': 'q1', 'supplier_id': 's3', 'total': 4950, 'delivery_days': 7, 'valid_until': _day(-10)}),
+        vpr.PrQuote.fromMap({'id': 'qo4', 'request_id': 'q2', 'supplier_id': 's2', 'total': 9600, 'delivery_days': 10, 'valid_until': _day(-5), 'selected': true}),
+      ],
+      orders: [
+        vpr.PrOrder.fromMap({'id': 'o1', 'po_no': 'PO-2026-0007', 'request_id': 'q2', 'quote_id': 'qo4', 'supplier_id': 's2', 'status': 'partial', 'total': 9600,
+          'issued_at': _iso(12), 'expected_date': _day(-3), 'warehouse_id': 'wm'}),
+      ],
+      orderLines: [
+        vpr.PrOrderLine.fromMap({'id': 'ol1', 'order_id': 'o1', 'line_id': 'l3', 'item_id': 'i3', 'qty': 16, 'received': 10, 'unit_price': 600}),
+      ],
+    );
+    await _shot(tester, 'x0_proc_dashboard_light', app, _scaffold(const ProcDashboardPage()), size: const Size(1440, 1600));
+    await _shot(tester, 'x1_proc_requests_light', app, _scaffold(const ProcRequestsPage()), size: const Size(1440, 1300));
+    await _shot(tester, 'x2_proc_request_light', app, const PrRequestPage(requestId: 'q1'), size: const Size(1200, 2200));
+    await _shot(tester, 'x3_proc_orders_light', app, _scaffold(const ProcOrdersPage()), size: const Size(1440, 1000));
+    await _shot(tester, 'x4_proc_suppliers_light', app, _scaffold(const ProcSuppliersPage()), size: const Size(1440, 1000));
+
+    // ---- المعالم والمؤشرات ----
+    app.milestones = [
+      for (final m in [
+        ('ms1', 'p-002', 'تسليم الموقع', 90, 90, 88, 'done'),
+        ('ms2', 'p-002', 'إنجاز الهيكل الخرساني', 20, 10, null, 'pending'),
+        ('ms3', 'p-002', 'الاستلام الابتدائي', -40, -45, null, 'pending'),
+        ('ms4', 'p-003', 'اعتماد المخططات التنفيذية', 30, 25, 26, 'done'),
+        ('ms5', 'p-003', 'توريد المضخات', 5, -3, null, 'pending'),
+        ('ms6', 'p-005', 'تشغيل تجريبي للشبكة', -20, -20, null, 'pending'),
+      ])
+        vms.PmMilestone.fromMap({'id': m.$1, 'project_id': m.$2, 'title': m.$3, 'planned_date': _day(m.$4), 'forecast_date': _day(m.$5),
+          'actual_date': m.$6 == null ? null : _day(m.$6!), 'status': m.$7, 'sort_order': 0, 'note': ''}),
+    ];
+    app.kpiDefs = [
+      vms.KpiDef.fromMap({'id': 'k1', 'name': 'نسبة المستخلصات المصروفة في موعدها', 'unit': '%', 'target': 90, 'direction': 'up', 'active': true}),
+      vms.KpiDef.fromMap({'id': 'k2', 'name': 'متوسط أيام إغلاق ملاحظات الاستلام', 'unit': 'يوم', 'target': 7, 'direction': 'down', 'active': true}),
+      vms.KpiDef.fromMap({'id': 'k3', 'name': 'جولات السلامة المنفذة', 'unit': 'جولة', 'target': 12, 'direction': 'up', 'active': true}),
+    ];
+    String ym(int back) {
+      final d = DateTime(month.year, month.month - back);
+      return '${d.year}-${d.month.toString().padLeft(2, '0')}';
+    }
+    app.kpiValues = [
+      for (var b = 5; b >= 0; b--) ...[
+        vms.KpiValue.fromMap({'id': 'kv1-$b', 'kpi_id': 'k1', 'period': ym(b), 'value': 72 + (5 - b) * 4}),
+        vms.KpiValue.fromMap({'id': 'kv2-$b', 'kpi_id': 'k2', 'period': ym(b), 'value': 14 - (5 - b) * 1.4}),
+        vms.KpiValue.fromMap({'id': 'kv3-$b', 'kpi_id': 'k3', 'period': ym(b), 'value': 8 + (5 - b)}),
+      ],
+    ];
+    await _shot(tester, 'x7_milestones_light', app, _scaffold(const MilestonesPage()), size: const Size(1440, 1500));
+    await _shot(tester, 'x8_kpi_light', app, _scaffold(const KpiPage()), size: const Size(1440, 1500));
+
+    // ---- المالية والمرتبات ----
+    app.financeRates = [
+      vfr.FinanceRate.fromMap({'id': 'r1', 'code': 'income_tax', 'percent': 10, 'basis': 'payroll_gross', 'scope': 'employees', 'effective_from': _day(330), 'active': true, 'reason': 'القرار المالي للسنة'}),
+      vfr.FinanceRate.fromMap({'id': 'r2', 'code': 'insurance', 'percent': 3.75, 'basis': 'payroll_basic', 'scope': 'employees', 'effective_from': _day(330), 'active': true, 'reason': 'نسبة الضمان الاجتماعي'}),
+      vfr.FinanceRate.fromMap({'id': 'r3', 'code': 'income_tax', 'percent': 3, 'basis': 'extract_gross', 'scope': 'contracts', 'effective_from': _day(330), 'active': true, 'reason': 'ضريبة المستخلصات'}),
+    ];
+    app.financeDeductions = [
+      vfr.FinanceDeduction.fromMap({'id': 'd1', 'name': 'دمغة', 'kind': 'percent', 'value': 0.5, 'basis': 'payroll_gross', 'applies_to': 'payroll', 'active': true}),
+      vfr.FinanceDeduction.fromMap({'id': 'd2', 'name': 'اشتراك الجمعية', 'kind': 'fixed', 'value': 20, 'basis': 'none', 'applies_to': 'payroll', 'active': true}),
+    ];
+    app.financeGrants = [
+      vfr.FinanceGrant.fromMap({'user_id': 'u-2', 'perm': 'edit'}),
+      vfr.FinanceGrant.fromMap({'user_id': 'u-2', 'perm': 'view'}),
+      vfr.FinanceGrant.fromMap({'user_id': 'u-1', 'perm': 'view'}),
+    ];
+    const emps = [
+      ('fe1', 'سالم علي المبروك', 'مهندس إشراف', 2400.0, 150.0),
+      ('fe2', 'فاطمة محمد سالم', 'محاسبة', 1900.0, 100.0),
+      ('fe3', 'عمر الهادي', 'فني صيانة', 1500.0, 80.0),
+      ('fe4', 'مريم الشريف', 'سكرتيرة', 1400.0, 60.0),
+      ('fe5', 'نوري خليفة', 'سائق', 1200.0, 50.0),
+    ];
+    app.finEmployees = [
+      for (final e in emps)
+        vpay.FinEmployee.fromMap({'id': e.$1, 'full_name': e.$2, 'job_title': e.$3, 'basic': e.$4, 'hire_date': _day(900), 'status': 'active',
+          'insured': true, 'taxable': true, 'extra': false}),
+    ];
+    app.finAllowances = [for (final e in emps) vpay.FinAllowance.fromMap({'id': 'al-${e.$1}', 'employee_id': e.$1, 'name': 'بدل نقل', 'amount': e.$5, 'active': true})];
+    app.finLoans = [vpay.FinLoan.fromMap({'id': 'ln1', 'employee_id': 'fe3', 'total': 1200, 'installments': 6, 'start_period': per(2), 'status': 'active', 'note': 'سلفة شخصية'})];
+    app.finBonuses = [vpay.FinBonus.fromMap({'id': 'bn1', 'employee_id': 'fe1', 'period': per(0), 'name': 'مكافأة إنجاز', 'amount': 300})];
+    app.finAttendanceMonths = [
+      vpay.FinAttendanceMonth.fromMap({'employee_id': 'fe4', 'period': per(0), 'absent_days': 2, 'leave_days': 1, 'overtime_hours': 0, 'note': ''}),
+      vpay.FinAttendanceMonth.fromMap({'employee_id': 'fe5', 'period': per(0), 'absent_days': 0, 'leave_days': 0, 'overtime_hours': 12, 'note': 'رحلات ميدانية'}),
+    ];
+    app.finAttendance = [
+      for (var d = 1; d <= math.min(now.day, 20); d++)
+        for (final e in emps.take(3))
+          if (DateTime(month.year, month.month, d).weekday != DateTime.friday)
+            vpay.FinAttendanceDay.fromMap({'employee_id': e.$1, 'day': dbDate(DateTime(month.year, month.month, d)),
+              'status': (e.$1 == 'fe3' && d == 4) ? 'absent' : (DateTime(month.year, month.month, d).weekday == DateTime.saturday ? 'holiday' : 'present'),
+              'overtime_hours': e.$1 == 'fe1' && d % 5 == 0 ? 2 : 0}),
+    ];
+    const cfg = vpay.PayrollConfig();
+    final lines = <vpay.FinPayrollLine>[];
+    final payrolls = <vpay.FinPayroll>[];
+    for (final (b, status) in [(2, 'locked'), (1, 'approved'), (0, 'draft')]) {
+      final pid = 'pay-$b';
+      payrolls.add(vpay.FinPayroll.fromMap({'id': pid, 'period': per(b), 'status': status}));
+      for (final e in emps) {
+        final absent = b == 0 && e.$1 == 'fe4' ? 2.0 : 0.0;
+        final ot = b == 0 && e.$1 == 'fe5' ? 12.0 : 0.0;
+        final bonus = b == 0 && e.$1 == 'fe1' ? 300.0 : 0.0;
+        final loan = e.$1 == 'fe3' ? 200.0 : 0.0;
+        final r = vpay.computePayLine(cfg: cfg, basic: e.$4, allowances: e.$5, absentDays: absent, overtimeHours: ot, bonuses: bonus,
+            insurance: (percent: 3.75, onGross: false), tax: (percent: 10, onGross: true), loan: loan);
+        lines.add(vpay.FinPayrollLine.fromMap({'payroll_id': pid, 'employee_id': e.$1, 'employee_name': e.$2, 'job_title': e.$3, 'basic': e.$4,
+          'allowances': e.$5, 'overtime_hours': ot, 'overtime_amount': r.overtimeAmount, 'bonuses': bonus, 'gross': r.gross, 'absent_days': absent,
+          'absence': r.absence, 'insurance': r.insurance, 'tax': r.tax, 'extra_rule': 0, 'other_deductions': 0, 'loan': loan, 'net': r.net}));
+      }
+    }
+    app.finPayrolls = payrolls;
+    app.finPayrollLines = lines;
+    app.finAccounts = [
+      vgu.FinAccount.fromMap({'id': 'ac1', 'name': 'الحساب الجاري – مصرف الجمهورية', 'kind': 'bank', 'opening': 850000, 'active': true, 'gl_account_id': 'g1120'}),
+      vgu.FinAccount.fromMap({'id': 'ac2', 'name': 'خزينة المكتب', 'kind': 'cash', 'opening': 25000, 'active': true, 'gl_account_id': 'g1110'}),
+    ];
+    app.finTransfers = [
+      vgu.FinTransfer.fromMap({'id': 't1', 'from_id': 'ac1', 'to_id': 'ac2', 'amount': 10000, 'on_date': _day(20), 'status': 'posted', 'note': 'تغذية الخزينة'}),
+      vgu.FinTransfer.fromMap({'id': 't2', 'from_id': 'ac1', 'to_id': 'ac2', 'amount': 5000, 'on_date': _day(1), 'status': 'pending', 'note': 'مصروفات نثرية'}),
+    ];
+    // المستخلصات المعتمدة والمحالة من بيانات العقود الوهمية
+    final payable = app.extracts.where((x) => x.status == 'approved' || x.status == 'referred').toList();
+    app.finGuarantees = [
+      vgu.FinGuarantee.fromMap({'id': 'g1', 'kind': 'final', 'project_id': 'p-002', 'party': 'شركة البناء الحديث', 'amount': 85000, 'issued_on': _day(200),
+        'expires_on': _day(-25), 'reference': 'ض-2026/14', 'status': 'held'}),
+      vgu.FinGuarantee.fromMap({'id': 'g2', 'kind': 'initial', 'project_id': 'p-003', 'party': 'جودة الإعمار', 'amount': 12000, 'issued_on': _day(260),
+        'expires_on': _day(30), 'reference': 'ض-2026/09', 'status': 'release_requested', 'release_reason': 'صدر الضمان النهائي'}),
+      if (payable.isNotEmpty)
+        vgu.FinGuarantee.fromMap({'id': 'g3', 'kind': 'retention', 'project_id': payable.first.projectId, 'party': 'المقاول', 'amount': payable.first.retention,
+          'issued_on': _day(10), 'status': 'held', 'extract_id': payable.first.id}),
+    ];
+    app.glAccounts = [
+      for (final g in [
+        ('g1', '1', 'الأصول', 'asset', null, false), ('g11', '11', 'النقدية وما في حكمها', 'asset', 'g1', false),
+        ('g1110', '1110', 'خزينة المكتب', 'asset', 'g11', true), ('g1120', '1120', 'المصرف – الحساب الجاري', 'asset', 'g11', true),
+        ('g2', '2', 'الخصوم', 'liability', null, false), ('g21', '21', 'الالتزامات المتداولة', 'liability', 'g2', false),
+        ('g2110', '2110', 'رواتب مستحقة', 'liability', 'g21', true), ('g2120', '2120', 'التأمينات المستحقة', 'liability', 'g21', true),
+        ('g2130', '2130', 'الضرائب المستحقة', 'liability', 'g21', true), ('g2150', '2150', 'مستحقات المقاولين', 'liability', 'g21', true),
+        ('g5', '5', 'المصروفات', 'expense', null, false), ('g5110', '5110', 'الرواتب والأجور', 'expense', 'g5', true),
+      ])
+        vgl.GlAccount.fromMap({'id': g.$1, 'code': g.$2, 'name': g.$3, 'type': g.$4, 'parent_id': g.$5, 'postable': g.$6, 'active': true}),
+    ];
+    app.glMap = {'payroll_expense': 'g5110', 'payroll_net': 'g2110', 'payroll_insurance': 'g2120', 'payroll_tax': 'g2130', 'extract_payable': 'g2150'};
+    final appr = lines.where((l) => l.payrollId == 'pay-1');
+    double sum(double Function(vpay.FinPayrollLine) f) => appr.fold(0.0, (a, l) => a + f(l));
+    app.journals = [
+      vgl.JournalEntry.fromMap({'id': 'j1', 'entry_no': 1, 'entry_date': _day(32), 'memo': 'قيد افتتاحي', 'source': 'manual', 'status': 'posted'}),
+      vgl.JournalEntry.fromMap({'id': 'j2', 'entry_no': 2, 'entry_date': _day(5), 'memo': 'كشف مرتبات ${vpay.periodLabel(DateTime(month.year, month.month - 1))}', 'source': 'payroll', 'status': 'posted'}),
+      vgl.JournalEntry.fromMap({'id': 'j3', 'entry_no': 3, 'entry_date': _day(20), 'memo': 'تحويل من المصرف إلى الخزينة', 'source': 'transfer', 'status': 'posted'}),
+      vgl.JournalEntry.fromMap({'id': 'j4', 'entry_no': 4, 'entry_date': _day(0), 'memo': 'تسوية مصروفات نثرية', 'source': 'manual', 'status': 'draft'}),
+    ];
+    app.journalLines = [
+      vgl.JournalLine.fromMap({'journal_id': 'j1', 'line_no': 1, 'account_id': 'g1120', 'debit': 850000, 'credit': 0}),
+      vgl.JournalLine.fromMap({'journal_id': 'j1', 'line_no': 2, 'account_id': 'g1110', 'debit': 25000, 'credit': 0}),
+      vgl.JournalLine.fromMap({'journal_id': 'j1', 'line_no': 3, 'account_id': 'g2110', 'debit': 0, 'credit': 875000, 'memo': 'رصيد افتتاحي (للعرض)'}),
+      vgl.JournalLine.fromMap({'journal_id': 'j2', 'line_no': 1, 'account_id': 'g5110', 'debit': sum((l) => l.gross), 'credit': 0}),
+      vgl.JournalLine.fromMap({'journal_id': 'j2', 'line_no': 2, 'account_id': 'g2120', 'debit': 0, 'credit': sum((l) => l.insurance)}),
+      vgl.JournalLine.fromMap({'journal_id': 'j2', 'line_no': 3, 'account_id': 'g2130', 'debit': 0, 'credit': sum((l) => l.tax)}),
+      vgl.JournalLine.fromMap({'journal_id': 'j2', 'line_no': 4, 'account_id': 'g2110', 'debit': 0,
+        'credit': sum((l) => l.gross) - sum((l) => l.insurance) - sum((l) => l.tax)}),
+      vgl.JournalLine.fromMap({'journal_id': 'j3', 'line_no': 1, 'account_id': 'g1110', 'debit': 10000, 'credit': 0}),
+      vgl.JournalLine.fromMap({'journal_id': 'j3', 'line_no': 2, 'account_id': 'g1120', 'debit': 0, 'credit': 10000}),
+      vgl.JournalLine.fromMap({'journal_id': 'j4', 'line_no': 1, 'account_id': 'g5110', 'debit': 450, 'credit': 0}),
+      vgl.JournalLine.fromMap({'journal_id': 'j4', 'line_no': 2, 'account_id': 'g1110', 'debit': 0, 'credit': 450}),
+    ];
+    // اعتماد الصرف
+    app.disbExtracts = [
+      for (final x in app.extracts.where((x) => const ['approved', 'referred', 'paid'].contains(x.status)).take(6))
+        vds.DisbExtract(
+          id: x.id, projectId: x.projectId, projectLabel: app.projects.where((p) => p.id == x.projectId).first.shortName, seq: x.seq,
+          kind: 'interim', refNo: x.refNo, status: x.status, net: x.net, paid: x.paidAmount, retention: x.retention,
+          remaining: math.max(0.0, x.net - x.paidAmount), retentionRegistered: payable.isNotEmpty && x.id == payable.first.id, company: 'المقاول'),
+    ];
+    app.disbExtractsReady = true;
+    app.finDisbursements = [
+      if (payable.isNotEmpty)
+        vds.FinDisbursement.fromMap({'id': 'ds1', 'extract_id': payable.first.id, 'project_id': payable.first.projectId,
+          'amount': (payable.first.net * 0.5).roundToDouble(), 'account_id': 'ac1', 'pay_date': _day(3), 'method': 'transfer', 'ref_no': 'ح-1024',
+          'status': 'approved', 'note': 'دفعة أولى', 'review_note': 'المستندات مكتملة', 'decision_note': 'موافق', 'requested_at': _iso(5)}),
+      if (payable.length > 1)
+        vds.FinDisbursement.fromMap({'id': 'ds2', 'extract_id': payable[1].id, 'project_id': payable[1].projectId,
+          'amount': (payable[1].net * 0.4).roundToDouble(), 'account_id': 'ac1', 'pay_date': _day(0), 'method': 'cheque', 'ref_no': 'ص-5531',
+          'status': 'reviewed', 'note': '', 'review_note': 'سليم', 'requested_at': _iso(2)}),
+      if (payable.length > 2)
+        vds.FinDisbursement.fromMap({'id': 'ds3', 'extract_id': payable[2].id, 'project_id': payable[2].projectId,
+          'amount': (payable[2].net * 0.3).roundToDouble(), 'account_id': 'ac2', 'pay_date': _day(0), 'method': 'cash', 'status': 'requested', 'requested_at': _iso(0)}),
+    ];
+    await _shot(tester, 'y0_acct_rates_light', app, _scaffold(const AccountsRatesPage()), size: const Size(1440, 1300));
+    await _shot(tester, 'y1_acct_deductions_light', app, _scaffold(const AccountsDeductionsPage()), size: const Size(1440, 1000));
+    await _shot(tester, 'y2_acct_perms_light', app, _scaffold(const AccountsPermsPage()), size: const Size(1440, 1000));
+    await _shot(tester, 'y3_payroll_employees_light', app, _scaffold(const PayrollEmployeesPage()), size: const Size(1440, 1200));
+    await _shot(tester, 'y4_payroll_attendance_light', app, _scaffold(const PayrollAttendancePage()), size: const Size(1440, 1300));
+    await _shot(tester, 'y5_payroll_sheet_light', app, _scaffold(const PayrollSheetPage()), size: const Size(1440, 1500));
+    await _shot(tester, 'y6_guarantees_light', app, _scaffold(const GuaranteesPage()), size: const Size(1440, 1300));
+    await _shot(tester, 'y7_transfers_light', app, _scaffold(const TransfersPage()), size: const Size(1440, 1200));
+    await _shot(tester, 'y8_disbursements_light', app, _scaffold(const DisbursementsPage()), size: const Size(1440, 1300));
+    await _shot(tester, 'y9_gl_chart_light', app, _scaffold(const ChartOfAccountsPage()), size: const Size(1440, 1500));
+    await _shot(tester, 'z0_gl_journal_light', app, _scaffold(const JournalPage()), size: const Size(1440, 1300));
+    await _shot(tester, 'z1_gl_ledger_light', app, _scaffold(const LedgerPage()), size: const Size(1440, 1500));
+
+    // ---- الجرد ----
+    app.stocktake = vst.StocktakingData(
+      counts: [
+        vst.StCount.fromMap({'id': 'c1', 'count_no': 'ST-2026-0003', 'warehouse_id': 'wm', 'status': 'submitted', 'blind': true, 'created_at': _iso(3),
+          'created_by': 'u-2', 'submitted_at': _iso(1), 'submitted_by': 'u-2', 'note': 'جرد ربع سنوي'}),
+        vst.StCount.fromMap({'id': 'c0', 'count_no': 'ST-2026-0002', 'warehouse_id': 'wm', 'status': 'closed', 'blind': false, 'created_at': _iso(95),
+          'created_by': 'u-2', 'submitted_at': _iso(94), 'decided_at': _iso(93), 'decided_by': 'u-dir', 'decision_note': 'اعتُمدت التسوية'}),
+      ],
+      lines: [
+        vst.StCountLine.fromMap({'id': 'cl1', 'count_id': 'c1', 'item_id': app.stores.items.first.id, 'system_qty': 40, 'counted_qty': 38, 'variance': -2, 'note': 'رزمتان تالفتان'}),
+        if (app.stores.items.length > 1)
+          vst.StCountLine.fromMap({'id': 'cl2', 'count_id': 'c1', 'item_id': app.stores.items[1].id, 'system_qty': 12, 'counted_qty': 12, 'variance': 0}),
+        if (app.stores.items.length > 2)
+          vst.StCountLine.fromMap({'id': 'cl3', 'count_id': 'c1', 'item_id': app.stores.items[2].id, 'system_qty': 5, 'counted_qty': 6, 'variance': 1}),
+      ],
+    );
+    await _shot(tester, 'x5_stocktake_light', app, _scaffold(const StocktakePage()), size: const Size(1440, 1100));
+    await _shot(tester, 'x6_stocktake_detail_light', app, const StocktakeDetailPage(countId: 'c1'), size: const Size(1200, 1500));
+
+    // الأقسام الرئيسية كاملة بعد الإضافات
+    app.v12Ready = true;
+    app.v13Ready = true;
+    await _shot(tester, 'w9_hub_all_sections_light', app, const HomeShell(), size: const Size(1440, 2300));
   });
 
   testWidgets('stores', (tester) async {
