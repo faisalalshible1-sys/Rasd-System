@@ -23,15 +23,31 @@ FormStatus parseStatus(Object? v) => switch (v) {
       _ => FormStatus.todo,
     };
 
-enum AppRole { director, officeStaff, deptHead, contracts, planningQa, securityAuditor, employee }
+enum AppRole {
+  director,
+  officeStaff,
+  deptHead,
+  unitHead,
+  deptStaff,
+  logisticsHead,
+  contracts,
+  planningQa,
+  internalAudit,
+  securityAuditor,
+  employee,
+}
 
 extension AppRoleX on AppRole {
   String get db => switch (this) {
         AppRole.director => 'director',
         AppRole.officeStaff => 'office_staff',
         AppRole.deptHead => 'dept_head',
+        AppRole.unitHead => 'unit_head',
+        AppRole.deptStaff => 'dept_staff',
+        AppRole.logisticsHead => 'logistics_head',
         AppRole.contracts => 'contracts',
         AppRole.planningQa => 'planning_qa',
+        AppRole.internalAudit => 'internal_audit',
         AppRole.securityAuditor => 'security_auditor',
         AppRole.employee => 'employee',
       };
@@ -40,8 +56,12 @@ extension AppRoleX on AppRole {
         AppRole.director => 'مدير المكتب',
         AppRole.officeStaff => 'موظف مكتب المدير',
         AppRole.deptHead => 'رئيس قسم',
+        AppRole.unitHead => 'رئيس وحدة',
+        AppRole.deptStaff => 'موظف قسم',
+        AppRole.logisticsHead => 'رئيس قسم الخدمات اللوجستية',
         AppRole.contracts => 'مكتب العقود والتوريدات والمستخلصات',
         AppRole.planningQa => 'مكتب التخطيط والتقييم وضمان الجودة',
+        AppRole.internalAudit => 'مدير مكتب المراجعة الداخلية',
         AppRole.securityAuditor => 'CISO',
         AppRole.employee => 'موظف (خدمة ذاتية)',
       };
@@ -51,8 +71,16 @@ extension AppRoleX on AppRole {
         AppRole.director => 'كل الصلاحيات',
         AppRole.officeStaff => 'يضيف المشاريع ويعدّلها ويحدّث النماذج كلها، والحساسة بطلب اعتماد',
         AppRole.deptHead => 'يحدّث نماذج اختصاص قسمه فقط',
+        AppRole.unitHead => 'يكتب في سجلات وحدته ويحذفها، ويطّلع على وحدات قسمه وصفحاته وعقوده دون تعديلها',
+        AppRole.deptStaff =>
+          'يطّلع على صفحات قسمه وعقوده ووحداته، ولا يعدّل إلا بالصلاحيات الدقيقة التي يختارها له المدير',
+        AppRole.logisticsHead =>
+          'صلاحيات كاملة في المخازن والعهد والأصول والمشتريات والصيانة، ومنها الإعدادات والاعتماد',
         AppRole.contracts => 'يحدّث نماذج التعاقد والمستخلصات وإقفال العقد والبيانات المالية',
         AppRole.planningQa => 'يطّلع على المؤشرات ويصدّر التقارير ويسجّل ملاحظات الجودة',
+        AppRole.internalAudit =>
+          'اطلاع على كل ما هو مالي دون أي تعديل: المالية والمرتبات والضمانات والحسابات والمحاسبة والصرف والميزانية، '
+              'والعقود بقيمها ومستخلصاتها ودفعاتها وأوامر تغييرها',
         AppRole.securityAuditor =>
           'مسؤول الأمن السيبراني: قسم الأمن السيبراني كاملاً واطلاع على كل الأقسام، وإجراءات الحماية (إنهاء الجلسات، '
               'والقفل، وحظر الأجهزة، وتعليق الصلاحيات الدقيقة، وقفل المحادثات، والتجميد الطارئ)، دون كتابة في بيانات العمل. '
@@ -67,6 +95,10 @@ AppRole? parseRole(Object? v) => switch (v) {
       'director' => AppRole.director,
       'office_staff' => AppRole.officeStaff,
       'dept_head' => AppRole.deptHead,
+      'unit_head' => AppRole.unitHead,
+      'dept_staff' => AppRole.deptStaff,
+      'logistics_head' => AppRole.logisticsHead,
+      'internal_audit' => AppRole.internalAudit,
       'contracts' => AppRole.contracts,
       'planning_qa' => AppRole.planningQa,
       'security_auditor' => AppRole.securityAuditor,

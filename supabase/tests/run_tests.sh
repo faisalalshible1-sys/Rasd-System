@@ -292,3 +292,9 @@ $P -d dctest -f "$DIR/migrations/20261217000056_review_fixes.sql" >/dev/null 2>&
 $P -d dctest -1 -f "$DIR/rollbacks/20261217000056_review_fixes_down.sql" >/dev/null && echo "PASS: التراجع عن الترحيل 56"
 $P -d dctest -1 -f "$DIR/migrations/20261217000056_review_fixes.sql" >/dev/null && echo "PASS: إعادة الترحيل 56 بعد التراجع في معاملة واحدة"
 psql -h "$H" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -d dctest -f "$DIR/tests/138_review_fixes_test.sql" 2>&1 | sed 's/^psql:[^ ]* //' | grep -v '^$'
+# الأدوار الجديدة: الخدمات اللوجستية ورئيس الوحدة وموظف القسم والمراجعة الداخلية (الترحيل 57)
+$P -d dctest -f "$DIR/migrations/20261218000057_roles_v2.sql" >/dev/null 2>&1 || $P -d dctest -f "$DIR/migrations/20261218000057_roles_v2.sql"
+$P -d dctest -f "$DIR/migrations/20261218000057_roles_v2.sql" >/dev/null 2>&1 || $P -d dctest -f "$DIR/migrations/20261218000057_roles_v2.sql"
+$P -d dctest -1 -f "$DIR/rollbacks/20261218000057_roles_v2_down.sql" >/dev/null && echo "PASS: التراجع عن الترحيل 57"
+$P -d dctest -1 -f "$DIR/migrations/20261218000057_roles_v2.sql" >/dev/null && echo "PASS: إعادة الترحيل 57 بعد التراجع في معاملة واحدة"
+psql -h "$H" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -d dctest -f "$DIR/tests/139_roles_v2_test.sql" 2>&1 | sed 's/^psql:[^ ]* //' | grep -v '^$'

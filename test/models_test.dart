@@ -113,6 +113,17 @@ void main() {
     expect(parseRole('unknown_role'), isNull);
   });
 
+  test('الأدوار الجديدة (الترحيل 57) بقيمها في قاعدة البيانات', () {
+    expect(parseRole('logistics_head'), AppRole.logisticsHead);
+    expect(parseRole('unit_head'), AppRole.unitHead);
+    expect(parseRole('dept_staff'), AppRole.deptStaff);
+    expect(parseRole('internal_audit'), AppRole.internalAudit);
+    expect(AppRole.logisticsHead.label, 'رئيس قسم الخدمات اللوجستية');
+    expect(AppRole.internalAudit.label, 'مدير مكتب المراجعة الداخلية');
+    expect(AppRole.unitHead.label, 'رئيس وحدة');
+    expect(AppRole.deptStaff.label, 'موظف قسم');
+  });
+
   test('العقد: رقم العقد وقيمة الأعمال المنفذة ونسبة التنفيذ', () {
     final p = Project.fromMap({
       'id': 'p1',

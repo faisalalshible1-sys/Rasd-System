@@ -131,7 +131,11 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     final statusColor = active ? sem.ok : (role == null ? sem.wip : sem.danger);
     final roleText = role == null
         ? 'لم يُحدَّد دوره بعد'
-        : (role == AppRole.deptHead ? 'رئيس قسم ${(p['department_name'] ?? '').toString()}' : role.label);
+        : switch (role) {
+            AppRole.deptHead => 'رئيس قسم ${(p['department_name'] ?? '').toString()}',
+            AppRole.deptStaff => 'موظف قسم ${(p['department_name'] ?? '').toString()}',
+            _ => role.label,
+          };
     final providers = (a['providers'] is List ? (a['providers'] as List) : const <Object?>[]).map((e) => _provider(e.toString())).join('، ');
     final signupName = (a['signup_name'] ?? '').toString().trim();
     int n(Object? v) => (v as num?)?.toInt() ?? 0;
@@ -290,7 +294,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
         const SizedBox(height: 16),
 
         // --------------------------------------------------------- الصلاحيات الدقيقة (الترحيل 23)
-        if (app.v11Ready && role != null && role != AppRole.director && role != AppRole.securityAuditor) ...[
+        if (app.v11Ready && role != null && role != AppRole.director && role != AppRole.securityAuditor && role != AppRole.internalAudit && role != AppRole.employee) ...[
           GrantsCard(userId: widget.userId, name: display, editable: canManage),
           const SizedBox(height: 16),
         ],

@@ -186,7 +186,7 @@ Future<String?> exportUsersXlsx(AppState app, List<Map<String, dynamic>> securit
       TextCellValue(u.displayName),
       TextCellValue(u.email),
       TextCellValue(u.role?.label ?? ''),
-      TextCellValue(u.role == AppRole.deptHead ? app.departmentName(u.department) : ''),
+      TextCellValue(u.department == null ? '' : app.departmentName(u.department)),
       TextCellValue(status),
       TextCellValue(s == null ? '' : (s['mfa'] == true ? 'مفعّل' : 'غير مفعّل')),
       TextCellValue(_stamp(s?['last_sign_in_at'])),

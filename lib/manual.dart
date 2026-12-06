@@ -115,7 +115,7 @@ List<ManualChapter> manualChaptersFor(bool Function(String section) sees) => [
 const String manualChangelogAsset = 'assets/manual/changelog.md';
 
 /// تاريخ آخر تحديث لمحتوى الدليل (يُحدَّث مع كل تعديل على الفصول).
-const String manualUpdated = '2026/11/28';
+const String manualUpdated = '2026/12/06';
 
 ManualChapter? manualChapter(String id) {
   for (final c in manualChapters) {
