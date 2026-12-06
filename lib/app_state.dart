@@ -478,8 +478,21 @@ class AppState extends ChangeNotifier {
   AppRole? get role => me?.active == true ? me?.role : null;
   bool get canManageProjects => role == AppRole.director || role == AppRole.officeStaff;
   bool get canAddQualityNote => role == AppRole.director || role == AppRole.planningQa;
-  bool get canEditAnyForm =>
-      role != null && role != AppRole.planningQa && role != AppRole.securityAuditor && !frozenForMe;
+  bool get canEditAnyForm => role != null && role != AppRole.planningQa && !readOnlyRole && !frozenForMe;
+
+  /// أدوار الاطلاع وحده: CISO ومدير المراجعة الداخلية (الترحيل 57).
+  bool get readOnlyRole => role == AppRole.securityAuditor || role == AppRole.internalAudit;
+
+  /// الصلاحيات الضمنية لرئيس قسم الخدمات اللوجستية (تطابق logistics_scope في قاعدة البيانات).
+  static const logisticsScopes = {
+    'stores:admin',
+    'stores:manager',
+    'stores:assets',
+    'procurement:admin',
+    'procurement:buyer',
+    'maintenance:admin',
+    'maintenance:manager',
+  };
 
   /// المنظومة مجمّدة (قراءة فقط) لغير المدير.
   bool get frozenForMe => settings.frozen && !isDirector;
@@ -496,8 +509,8 @@ class AppState extends ChangeNotifier {
       AppRole.officeStaff => tokens.contains('office_staff'),
       AppRole.contracts => tokens.contains('contracts'),
       AppRole.planningQa => tokens.contains('planning_qa'),
-      AppRole.securityAuditor => false,
-      AppRole.employee => false,
+      AppRole.securityAuditor || AppRole.employee || AppRole.internalAudit => false,
+      AppRole.unitHead || AppRole.deptStaff || AppRole.logisticsHead => false,
       AppRole.deptHead => (tokens.contains('head:supervising') && dep == p.department) ||
           (tokens.contains('head:technical') && dep == 'technical') ||
           (tokens.contains('head:acceptance') && dep == 'acceptance'),
@@ -508,11 +521,26 @@ class AppState extends ChangeNotifier {
   bool hasGrant(String scope) {
     final r = role;
     if (!v11Ready || r == null || r == AppRole.director || r == AppRole.securityAuditor || settings.frozen) return false;
+    if (r == AppRole.internalAudit || r == AppRole.employee) return false;
+    if (r == AppRole.logisticsHead && logisticsScopes.contains(scope)) return true;
     return grants[me?.id]?.contains(scope) ?? false;
   }
 
   /// الصلاحيات الدقيقة لمستخدم.
   Set<String> grantsOf(String userId) => grants[userId] ?? const {};
+
+  /// صلاحيات المستخدم الحالي الفعلية للعرض: الممنوحة، ومعها الضمنية لرئيس الخدمات اللوجستية،
+  /// واطلاع موظفي الخدمات اللوجستية على أقسامها الثلاثة (كما تحسبها قاعدة البيانات، الترحيل 57).
+  Set<String> get myGrants {
+    final r = role;
+    final own = grantsOf(me?.id ?? '');
+    if (r == AppRole.logisticsHead) return {...own, ...logisticsScopes};
+    if (r == AppRole.deptStaff && me?.department == 'logistics') {
+      return {...own, 'stores:audit', 'maintenance:audit', 'procurement:audit'};
+    }
+    if (r == AppRole.internalAudit || r == AppRole.employee || r == AppRole.securityAuditor) return const {};
+    return own;
+  }
 
   /// تخصيص المدير للأقسام والصفحات (يُقرأ مرة لكل نسخة من الإعدادات).
   UiLayout get layout {
@@ -1763,16 +1791,16 @@ class AppState extends ChangeNotifier {
   bool get storesSeesAll {
     if (!v22Ready) return false;
     if (isDirector) return true;
-    final g = grantsOf(me?.id ?? '');
+    final g = myGrants;
     return g.contains('stores:manager') || g.contains('stores:admin') || g.contains('stores:audit');
   }
 
   /// المخازن التي يتولاها أمين المخزن.
   Set<String> get storesMyWarehouses =>
-      {for (final g in grantsOf(me?.id ?? '')) if (g.startsWith('stores:keeper:')) g.substring('stores:keeper:'.length)};
+      {for (final g in myGrants) if (g.startsWith('stores:keeper:')) g.substring('stores:keeper:'.length)};
 
   /// من أهل القسم (له صلاحية فيه أو المدير): يرى صفحاته غير «ما صُرف لي».
-  bool get storesStaff => v22Ready && (isDirector || grantsOf(me?.id ?? '').any((g) => g.startsWith('stores:')));
+  bool get storesStaff => v22Ready && (isDirector || myGrants.any((g) => g.startsWith('stores:')));
 
   /// التهيئة وسجل الموظفين: المدير ومدير النظام في القسم.
   bool get canStoresSetup => v22Ready && !frozenForMe && (isDirector || hasGrant('stores:admin'));
@@ -1801,7 +1829,7 @@ class AppState extends ChangeNotifier {
   bool get storesInventory => storesSeesAll || storesMyWarehouses.isNotEmpty;
 
   /// يرى الأصول والعهد (قبل التحقق من الترحيل 39): من يرى القسم كله، ومسؤول الأصول.
-  bool get storesAssetsSeesRaw => v22Ready && (storesSeesAll || grantsOf(me?.id ?? '').contains('stores:assets'));
+  bool get storesAssetsSeesRaw => v22Ready && (storesSeesAll || myGrants.contains('stores:assets'));
 
   /// يرى الأصول والعهد.
   bool get storesAssetsSees => v23Ready && storesAssetsSeesRaw;
@@ -1951,13 +1979,13 @@ class AppState extends ChangeNotifier {
   }
 
   /// من أهل القسم: المدير أو من له نطاق «الصيانة» (مدير النظام أو المدير أو الفني أو المراجع).
-  bool get mtStaff => v24Ready && (isDirector || grantsOf(me?.id ?? '').any((g) => g.startsWith('maintenance:')));
+  bool get mtStaff => v24Ready && (isDirector || myGrants.any((g) => g.startsWith('maintenance:')));
 
   /// يرى كل البلاغات: المدير ومدير النظام والمدير والمراجع.
   bool get mtSeesAll {
     if (!v24Ready) return false;
     if (isDirector) return true;
-    final g = grantsOf(me?.id ?? '');
+    final g = myGrants;
     return g.contains('maintenance:admin') || g.contains('maintenance:manager') || g.contains('maintenance:audit');
   }
 
@@ -2101,7 +2129,8 @@ class AppState extends ChangeNotifier {
   Set<String> get _myFinancePerms => {for (final g in financeGrants) if (g.userId == me?.id) g.perm};
 
   /// يرى قسم المالية: المدير وموظفو مكتبه ومن مُنح صلاحية (والخادم يفرض ذلك).
-  bool get canSeeFinanceSection => v31Ready && (canManageProjects || _myFinancePerms.isNotEmpty);
+  bool get canSeeFinanceSection =>
+      v31Ready && (canManageProjects || role == AppRole.internalAudit || _myFinancePerms.isNotEmpty);
 
   /// يحرّر النسب والخصومات: المدير، أو من مُنح صلاحية التحرير.
   bool get canEditFinSettings => v31Ready && !frozenForMe && (isDirector || _myFinancePerms.contains('edit'));
@@ -3058,7 +3087,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// من أهل القسم (يرون كل الطلبات المقدَّمة): المدير ومن له نطاق «المشتريات» ومدير المخازن.
-  bool get prStaffNow => isDirector || grantsOf(me?.id ?? '').any((g) => g.startsWith('procurement:') || g == 'stores:manager');
+  bool get prStaffNow => isDirector || myGrants.any((g) => g.startsWith('procurement:') || g == 'stores:manager');
   bool get prStaff => v25Ready && prStaffNow;
 
   /// يرفع طلب احتياج: كل حساب عدا مسؤول الأمن، ما لم يكن النظام في وضع القراءة فقط.
@@ -3078,7 +3107,7 @@ class AppState extends ChangeNotifier {
 
   /// الاستلام: أمناء المخازن ومسؤول الأصول ومدير المخازن ومسؤول المشتريات والمدير (والخادم يتحقق).
   bool get canPrReceive =>
-      v25Ready && !frozenForMe && (canPrBuy || isDirector || grantsOf(me?.id ?? '').any((g) => g.startsWith('stores:') && g != 'stores:audit'));
+      v25Ready && !frozenForMe && (canPrBuy || isDirector || myGrants.any((g) => g.startsWith('stores:') && g != 'stores:audit'));
 
   /// الصفحة الملائمة في المشتريات: من ليس من أهل القسم صفحته «طلباتي» وحدها.
   int procTabFor(int t) {
@@ -3222,7 +3251,7 @@ class AppState extends ChangeNotifier {
   /// dates التواريخ والعلاقات، approve الاعتماد وإعادة الفتح. الإعداد الكامل يشمل الثلاثة الأولى.
   bool pmCan(String what) {
     if (!v20Ready) return what == 'approve' ? canApprovePlan : canPreparePlan;
-    if (!v15Ready || frozenForMe || role == null || role == AppRole.securityAuditor) return false;
+    if (!v15Ready || frozenForMe || role == null || readOnlyRole) return false;
     return switch (what) {
       'approve' => canApprovePlan || hasGrant('docs:pm_approve'),
       'add' => canPreparePlan || hasGrant('docs:pm_add'),
@@ -4799,7 +4828,7 @@ class AppState extends ChangeNotifier {
   SwotAnalysis get swot => SwotAnalysis(swotFactors, swotStrategies, swotActions);
 
   /// كل عضو عدا CISO يحرر سجل المخاطر؛ الحذف للمدير.
-  bool get canEditRisks => v6Ready && role != null && role != AppRole.securityAuditor && !frozenForMe;
+  bool get canEditRisks => v6Ready && role != null && !readOnlyRole && !frozenForMe;
 
   /// تحليل SWOT يحرره المدير وفريق مكتبه، ومن مُنح صلاحية SWOT.
   bool get canEditSwot =>
@@ -4904,7 +4933,7 @@ class AppState extends ChangeNotifier {
   RiskState riskState(Risk r) => pm.riskStates[r.id] ?? RiskState.of(r, const [], riskConfig, pmConfig.refDay, riskConfig.alertDays);
 
   /// سجلات المتابعة (التقدم، المشاكل، التأخيرات، التغييرات، الدروس، التقييمات): كل عضو عدا CISO.
-  bool get canEditPm => v7Ready && role != null && role != AppRole.securityAuditor && !frozenForMe;
+  bool get canEditPm => v7Ready && role != null && !readOnlyRole && !frozenForMe;
 
   /// البرنامج الزمني: المدير وموظفو مكتبه ومكتب العقود ورئيس القسم المشرف على العقد.
   bool canEditSchedule(Project p) {
@@ -4989,7 +5018,7 @@ class AppState extends ChangeNotifier {
   /// هل يملك المستخدم إضافة/تعديل هذا النوع من المستندات لهذا العقد؟ (للعرض فقط؛ القاعدة تتحقق)
   bool canEditDoc(String kind, String? projectId) {
     final r = role;
-    if (!v8Ready || r == null || r == AppRole.securityAuditor) return false;
+    if (!v8Ready || r == null || readOnlyRole) return false;
     if (kind == 'attachment') return canEditContractFiles(projectId);
     if (r == AppRole.director) return true;
     if (frozenForMe) return false;
@@ -4998,7 +5027,7 @@ class AppState extends ChangeNotifier {
     if (hasGrant('docs:$kind')) return true;
     return switch (kind) {
       'boq' => r == AppRole.officeStaff || r == AppRole.contracts || (r == AppRole.deptHead && (dep == 'technical' || dep == 'acceptance')),
-      'letter' => r != AppRole.securityAuditor,
+      'letter' => r == AppRole.officeStaff || r == AppRole.contracts || r == AppRole.planningQa || r == AppRole.deptHead,
       'design' => r == AppRole.officeStaff ||
           (r == AppRole.deptHead && (dep == 'technical' || dep == 'restoration' || (p != null && p.department == dep))),
       _ => false,
@@ -5029,7 +5058,13 @@ class AppState extends ChangeNotifier {
 
   /// الإضافة إلى ملف العقد واستبدال ملفاته: من يراه، ما لم تُجمَّد الكتابة (المدير مستثنى). الحذف للمدير وحده.
   bool canEditContractFiles(String? projectId) =>
-      projectId != null && projectId.isNotEmpty && seesContractFiles(projectId) && (isDirector || !frozenForMe);
+      projectId != null &&
+      projectId.isNotEmpty &&
+      seesContractFiles(projectId) &&
+      (isDirector || !frozenForMe) &&
+      !readOnlyRole &&
+      role != AppRole.deptStaff &&
+      role != AppRole.unitHead;
 
   /// هل يملك إضافة هذا النوع لأي عقد أو بشكل عام؟ (لإظهار زر الإضافة)
   bool canAddDoc(String kind) =>
@@ -5137,7 +5172,7 @@ class AppState extends ChangeNotifier {
   /// ورئيس المطابقة والاستلام لوحدتيه، ورئيس الشؤون الفنية لاعتماد المواد، ودور مكتب التخطيط وضمان الجودة لأقسامه الثلاثة.
   bool canEditUnit(String unit) {
     final r = role;
-    if (!v9Ready || r == null || r == AppRole.securityAuditor) return false;
+    if (!v9Ready || r == null || readOnlyRole) return false;
     if (r == AppRole.director) return true;
     if (frozenForMe) return false;
     if (r == AppRole.officeStaff || me?.unit == unit) return true;
@@ -5149,7 +5184,7 @@ class AppState extends ChangeNotifier {
     final k = unitKinds[kind];
     if (k == null) return false;
     if (canEditUnit(k.unit)) return true;
-    return v9Ready && role != null && role != AppRole.securityAuditor && !frozenForMe && hasGrant('unit:$kind');
+    return v9Ready && role != null && !readOnlyRole && !frozenForMe && hasGrant('unit:$kind');
   }
 
   /// رئيس الوحدة (يحذف سجلاتها ومرفقاتها): المدير، ورئيس الوحدة المُسنَد، ورئيس القسم الأم، ودور مكتب التخطيط لأقسامه.
@@ -5534,7 +5569,7 @@ class AppState extends ChangeNotifier {
     await client.rpc('set_user_access', params: {
       'p_user': userId,
       'p_role': role?.db,
-      'p_department': role == AppRole.deptHead ? department : null,
+      'p_department': role == AppRole.deptHead || role == AppRole.deptStaff ? department : null,
       'p_active': active,
       'p_full_name': fullName,
     });
