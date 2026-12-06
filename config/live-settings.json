@@ -38,6 +38,12 @@
       "key": "acceptance",
       "name": "المطابقة والاستلام",
       "sort": 4
+    },
+    {
+      "can_supervise": false,
+      "key": "logistics",
+      "name": "الخدمات اللوجستية",
+      "sort": 5
     }
   ],
   "finance_rates": [
