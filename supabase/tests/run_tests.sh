@@ -304,3 +304,9 @@ $P -d dctest -f "$DIR/migrations/20261219000058_org_units_v2.sql" >/dev/null 2>&
 $P -d dctest -1 -f "$DIR/rollbacks/20261219000058_org_units_v2_down.sql" >/dev/null && echo "PASS: التراجع عن الترحيل 58"
 $P -d dctest -1 -f "$DIR/migrations/20261219000058_org_units_v2.sql" >/dev/null && echo "PASS: إعادة الترحيل 58 بعد التراجع في معاملة واحدة"
 psql -h "$H" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -d dctest -f "$DIR/tests/140_org_units_v2_test.sql" 2>&1 | sed 's/^psql:[^ ]* //' | grep -v '^$'
+# الإسناد بالجهة والصفة (الترحيل 59)
+$P -d dctest -f "$DIR/migrations/20261220000059_user_placement.sql" >/dev/null 2>&1 || $P -d dctest -f "$DIR/migrations/20261220000059_user_placement.sql"
+$P -d dctest -f "$DIR/migrations/20261220000059_user_placement.sql" >/dev/null 2>&1 || $P -d dctest -f "$DIR/migrations/20261220000059_user_placement.sql"
+$P -d dctest -1 -f "$DIR/rollbacks/20261220000059_user_placement_down.sql" >/dev/null && echo "PASS: التراجع عن الترحيل 59"
+$P -d dctest -1 -f "$DIR/migrations/20261220000059_user_placement.sql" >/dev/null && echo "PASS: إعادة الترحيل 59 بعد التراجع في معاملة واحدة"
+psql -h "$H" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -d dctest -f "$DIR/tests/141_user_placement_test.sql" 2>&1 | sed 's/^psql:[^ ]* //' | grep -v '^$'

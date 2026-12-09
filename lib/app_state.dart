@@ -34,6 +34,7 @@ import 'services/boq_files.dart' show parseExtractReply;
 import 'services/doc_files.dart';
 import 'chat.dart';
 import 'print/model.dart';
+import 'org_positions.dart';
 import 'rasd.dart';
 import 'scope.dart';
 import 'stocktaking.dart';
@@ -1384,6 +1385,14 @@ class AppState extends ChangeNotifier {
       final mine = people[me?.id];
       if (mine != null) me = mine;
       v9Ready = true;
+      // الصفات (الترحيل 59)؛ يعمل التطبيق دونها كما كان
+      try {
+        final t = await client.from('profiles').select('id, title');
+        userTitles = {for (final row in t) if (row['title'] != null) row['id'].toString(): row['title'].toString()};
+        v59Ready = true;
+      } catch (_) {
+        v59Ready = false;
+      }
     } catch (_) {
       units = UnitIndex.empty();
       v9Ready = false;
@@ -5569,6 +5578,28 @@ class AppState extends ChangeNotifier {
     final rows = await client.from('audit_log').select().order('at', ascending: false).limit(limit);
     return rows.map(AuditEntry.fromMap).toList();
   }
+
+  /// الإسناد بالجهة والصفة في عملية واحدة (الترحيل 59): الدور والقسم والوحدة ورئاستها والصفة والتفعيل.
+  Future<void> setUserPlacement(String userId, Placement? p, {required bool active, String? fullName}) async {
+    await client.rpc('set_user_placement', params: {
+      'p_user': userId,
+      'p_role': p?.role.db,
+      'p_department': p?.department,
+      'p_unit': p?.unit,
+      'p_unit_head': p?.unitHead ?? false,
+      'p_title': p?.title,
+      'p_active': active,
+      'p_full_name': fullName,
+    });
+    await loadAll();
+  }
+
+  /// صفات المستخدمين (الترحيل 59): رئيس، مدير مكتب، موظف.
+  Map<String, String> userTitles = {};
+  bool v59Ready = false;
+
+  /// الصفة كما تظهر: «رئيس قسم الإشراف والتنسيق»، «موظف وحدة الآثار»، «مدير مكتب العقود».
+  String positionOf(Profile p) => positionLabel(p, userTitles[p.id], departmentName);
 
   Future<void> setUserAccess(String userId, {required AppRole? role, String? department, required bool active, String? fullName}) async {
     await client.rpc('set_user_access', params: {
