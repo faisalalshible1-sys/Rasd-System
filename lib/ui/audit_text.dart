@@ -48,7 +48,13 @@ String auditDescription(AppState app, AuditEntry e) {
           : e.action == 'user.deactivate'
               ? 'أوقف حساب'
               : 'عدّل صلاحيات';
-      return '$verb ${e.projectLabel}${roleTo != null && e.action != 'user.deactivate' ? ' — $roleTo' : ''}';
+      // الإسناد بالجهة والصفة (الترحيل 59): الوحدة والصفة إن سُجّلتا
+      final unitTo = d['unit'] is Map ? (d['unit'] as Map)['to']?.toString() : null;
+      final titleTo = d['title'] is Map ? (d['title'] as Map)['to']?.toString() : null;
+      final titleText = switch (titleTo) { 'head' => 'رئيس', 'manager' => 'مدير مكتب', 'staff' => 'موظف', _ => null };
+      final extra = [if (unitTo != null && unitTo.isNotEmpty) unitNames[unitTo] ?? unitTo, if (titleText != null) 'بصفة $titleText'];
+      return '$verb ${e.projectLabel}${roleTo != null && e.action != 'user.deactivate' ? ' — $roleTo' : ''}'
+          '${extra.isEmpty || e.action == 'user.deactivate' ? '' : ' (${extra.join('، ')})'}';
     case 'user.rename':
       return 'غيّر اسمه في المنظومة: ${text(d['from'])} ← ${text(d['to'])}';
     case 'user.email':

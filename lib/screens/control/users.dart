@@ -5,6 +5,7 @@ import '../../models.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
 import '../../services/export.dart';
+import '../../org_positions.dart';
 import '../../units.dart';
 import 'control_panel.dart';
 import 'user_details.dart';
@@ -26,13 +27,7 @@ class _UsersSectionState extends State<UsersSection> {
   static String roleTextOf(AppState app, Profile u) {
     if (u.role == AppRole.director) return 'مدير المكتب · المسؤول الأول والأخير';
     if (u.role == null) return 'بانتظار التفعيل';
-    var r = switch (u.role) {
-      AppRole.deptHead => 'رئيس قسم ${app.departmentName(u.department)}',
-      AppRole.deptStaff => 'موظف قسم ${app.departmentName(u.department)}',
-      AppRole.unitHead => 'رئيس ${unitNames[u.unit] ?? 'وحدة'}',
-      _ => u.role!.label,
-    };
-    if (u.unit != null && u.role != AppRole.unitHead) r = '$r · ${u.unitHead ? 'رئيس ' : ''}${unitNames[u.unit] ?? u.unit}';
+    final r = app.positionOf(u);
     return u.active ? r : '$r · موقوف';
   }
 
@@ -187,41 +182,33 @@ class _UserEditor extends StatefulWidget {
 }
 
 class _UserEditorState extends State<_UserEditor> {
-  late String _role;
-  late String _department;
+  /// الجهة والصفة (الترحيل 59)، مثل ('unit:planning', 'staff').
+  late String _entity;
+  late String _title;
   late bool _active;
-  late String _unit;
-  late bool _unitHead;
   late final TextEditingController _name;
   late final TextEditingController _email;
+
+  /// وحدة حساب قديم لا تتبع جهته (مثل موظف مكتب المدير المُسنَد إلى وحدة): تبقى ما لم تتغير الجهة.
+  String? _legacyUnit;
+  bool _legacyHead = false;
+  (String, String)? _initial;
   bool _busy = false;
   String? _error;
-
-  static const _roles = [
-    AppRole.officeStaff,
-    AppRole.deptHead,
-    AppRole.unitHead,
-    AppRole.deptStaff,
-    AppRole.logisticsHead,
-    AppRole.contracts,
-    AppRole.planningQa,
-    AppRole.internalAudit,
-    AppRole.securityAuditor,
-    AppRole.employee,
-  ];
-
-  /// أدوار لا تُسند إلى وحدة (الترحيل 57).
-  static const _noUnit = {AppRole.securityAuditor, AppRole.employee, AppRole.internalAudit, AppRole.logisticsHead};
 
   @override
   void initState() {
     super.initState();
     final u = widget.user;
-    _role = u.role?.db ?? '';
-    _department = u.department ?? 'supervision';
+    _initial = entityOf(u, widget.app.userTitles[u.id]);
+    _entity = _initial?.$1 ?? '';
+    _title = _initial?.$2 ?? '';
+    final p = _initial == null ? null : placementFor(_initial!.$1, _initial!.$2);
+    if (p != null && u.unit != null && p.unit != u.unit) {
+      _legacyUnit = u.unit;
+      _legacyHead = u.unitHead;
+    }
     _active = u.active || u.role == null;
-    _unit = u.unit ?? '';
-    _unitHead = u.unitHead;
     _name = TextEditingController(text: u.fullName);
     _email = TextEditingController(text: u.email);
   }
@@ -233,15 +220,26 @@ class _UserEditorState extends State<_UserEditor> {
     super.dispose();
   }
 
+  List<OrgEntity> get _entities => orgEntities([for (final d in widget.app.departments) (d.key, d.name)]);
+
+  OrgEntity? get _current {
+    for (final e in _entities) {
+      if (e.key == _entity) return e;
+    }
+    return null;
+  }
+
+  Placement? get _placement => _entity.isEmpty || _title.isEmpty ? null : placementFor(_entity, _title);
+
   Future<void> _save() async {
-    final role = parseRole(_role);
-    if (_active && role == null) {
-      setState(() => _error = 'اختر الدور قبل التفعيل.');
+    var p = _placement;
+    if (_active && p == null) {
+      setState(() => _error = 'اختر الجهة والصفة قبل التفعيل.');
       return;
     }
-    if (role == AppRole.unitHead && _unit.isEmpty) {
-      setState(() => _error = 'اختر وحدة رئيس الوحدة.');
-      return;
+    // الجهة والصفة لم تتغيرا: تبقى وحدة الحساب القديم كما هي
+    if (p != null && _legacyUnit != null && _initial == (_entity, _title)) {
+      p = Placement(p.role, department: p.department, unit: _legacyUnit, unitHead: _legacyHead, title: p.title);
     }
     setState(() {
       _busy = true;
@@ -252,19 +250,7 @@ class _UserEditorState extends State<_UserEditor> {
       if (newEmail.isNotEmpty && newEmail != widget.user.email.toLowerCase()) {
         await widget.app.setUserEmail(widget.user.id, newEmail);
       }
-      // الوحدة (الترحيل 21): تُحفظ إن تغيّرت، ولا تُسند لمدقق الأمن والمراجعة والخدمات اللوجستية.
-      // رئيس الوحدة (الترحيل 57) تُحفظ وحدته قبل دوره لأن الدور يشترطها.
-      final unit = _noUnit.contains(role) ? '' : _unit;
-      final head = unit.isNotEmpty && (_unitHead || role == AppRole.unitHead);
-      final unitChanged = unit != (widget.user.unit ?? '') || head != widget.user.unitHead;
-      final unitFirst = role == AppRole.unitHead && widget.user.role != AppRole.unitHead;
-      if (widget.app.v9Ready && unitChanged && unitFirst) {
-        await widget.app.setUserUnit(widget.user.id, unit, head);
-      }
-      await widget.app.setUserAccess(widget.user.id, role: role, department: _department, active: _active, fullName: _name.text.trim());
-      if (widget.app.v9Ready && unitChanged && !unitFirst) {
-        await widget.app.setUserUnit(widget.user.id, unit.isEmpty ? null : unit, head);
-      }
+      await widget.app.setUserPlacement(widget.user.id, p, active: _active, fullName: _name.text.trim());
       if (!_active && widget.user.active && widget.app.v2Ready) {
         try {
           await widget.app.revokeUserSessions(widget.user.id);
@@ -282,6 +268,18 @@ class _UserEditorState extends State<_UserEditor> {
       }
     }
   }
+
+  /// ما تعنيه الصفة المختارة من صلاحيات.
+  String? _hint(Placement p) => switch (p.role) {
+        AppRole.securityAuditor => 'يُطلب منه تفعيل التحقق بخطوتين عند دخوله، ولا يرى شيئاً قبل ذلك.',
+        AppRole.deptStaff => 'يطّلع على صفحات جهته${p.unit == null ? '' : ' ويكتب في سجلات وحدته'}. اختر ما يعدّله غير ذلك من «الصلاحيات الدقيقة» في صفحة المستخدم بعد الحفظ.',
+        AppRole.unitHead => 'يكتب في سجلات وحدته ويحذفها، ويطّلع على وحدات جهته وصفحاتها.',
+        AppRole.internalAudit => 'اطلاع فقط على كل ما هو مالي، ولا تُمنح له صلاحيات دقيقة. تُسحب منه أي صلاحيات دقيقة سابقة عند الحفظ.',
+        AppRole.employee => 'لا يرى إلا صفحته في قسم المخازن («ما صُرف لي») ودليل الاستخدام. اربطه بسجله من «الإدارات والموظفون» في المخازن.',
+        AppRole.contracts when p.unit == 'contracts_procurement' =>
+          'مسؤول مشتريات${p.unitHead ? '، ومدير النظام في المشتريات' : ''}، مع صلاحيات مكتب العقود.',
+        _ => null,
+      };
 
   Future<void> _signOutEverywhere() async {
     final ok = await confirmDialog(context,
@@ -339,94 +337,42 @@ class _UserEditorState extends State<_UserEditor> {
             ),
             const SizedBox(height: 12),
             SelectField(
-              label: 'الدور',
-              value: _role,
-              items: [('', 'اختر الدور'), for (final r in _roles) (r.db, r.label)],
+              label: 'الجهة',
+              value: _entity,
+              items: [('', 'اختر الجهة'), for (final e in _entities) (e.key, e.name)],
               onChanged: (v) => setState(() {
-                _role = v;
-                if (v == AppRole.unitHead.db && (_unit.isEmpty || _unit == 'extracts' || _unit == 'contracts_procurement')) {
-                  _unit = unitKeys.first;
-                }
+                _entity = v;
+                final titles = _current?.titles ?? const [];
+                if (!titles.any((t) => t.$1 == _title)) _title = titles.isEmpty ? '' : titles.last.$1;
               }),
             ),
-            if (parseRole(_role) != null) ...[
+            if (_current != null) ...[
+              const SizedBox(height: 12),
+              SelectField(
+                label: 'الصفة',
+                value: _title,
+                items: [for (final t in _current!.titles) t],
+                onChanged: (v) => setState(() => _title = v),
+              ),
+            ],
+            if (_placement case final p?) ...[
               const SizedBox(height: 6),
-              Text(parseRole(_role)!.summary, style: TextStyle(color: sem.muted, fontSize: 12.5)),
-            ],
-            if (_role == AppRole.securityAuditor.db) ...[
-              const SizedBox(height: 8),
-              const InfoBanner(
-                level: 'warning',
-                icon: Icons.phonelink_lock_outlined,
-                text: 'يُطلب منه تفعيل التحقق بخطوتين عند دخوله، ولا يرى شيئاً قبل ذلك.',
-              ),
-            ],
-            if (_role == AppRole.deptHead.db || _role == AppRole.deptStaff.db) ...[
-              const SizedBox(height: 12),
-              SelectField(
-                label: 'القسم',
-                value: _role == AppRole.deptHead.db && _department == 'logistics' ? 'supervision' : _department,
-                items: [
-                  for (final d in widget.app.departments)
-                    if (!(_role == AppRole.deptHead.db && d.key == 'logistics')) (d.key, d.name),
-                ],
-                onChanged: (v) => setState(() => _department = v),
-              ),
-            ],
-            if (_role == AppRole.deptStaff.db) ...[
-              const SizedBox(height: 8),
-              const InfoBanner(
-                icon: Icons.key_outlined,
-                text: 'يطّلع على صفحات قسمه. اختر ما يعدّله من «الصلاحيات الدقيقة» في صفحة المستخدم بعد الحفظ.',
-              ),
-            ],
-            if (_role == AppRole.unitHead.db) ...[
-              const SizedBox(height: 8),
-              const InfoBanner(
-                icon: Icons.account_tree_outlined,
-                text: 'اختر وحدته أدناه؛ يكتب في سجلاتها ويحذفها، ويطّلع على وحدات قسمه وصفحاته وعقوده.',
-              ),
-            ],
-            if (_role == AppRole.internalAudit.db) ...[
-              const SizedBox(height: 8),
-              const InfoBanner(
-                icon: Icons.fact_check_outlined,
-                text: 'اطلاع فقط على كل ما هو مالي، ولا تُمنح له صلاحيات دقيقة. تُسحب منه أي صلاحيات دقيقة سابقة عند الحفظ.',
-              ),
-            ],
-            if (_role == AppRole.employee.db) ...[
-              const SizedBox(height: 8),
-              const InfoBanner(
-                icon: Icons.person_pin_outlined,
-                text: 'لا يرى إلا صفحته في قسم المخازن («ما صُرف لي») ودليل الاستخدام. اربطه بسجله من «الإدارات والموظفون» في المخازن.',
-              ),
-            ],
-            if (widget.app.v9Ready && _role.isNotEmpty && !_noUnit.contains(parseRole(_role))) ...[
-              const SizedBox(height: 12),
-              SelectField(
-                label: 'الوحدة',
-                value: _unit,
-                items: [
-                  if (_role != AppRole.unitHead.db) ('', 'دون وحدة'),
-                  // وحدتا مكتب العقود لدور «مكتب العقود» مع رئاسة الوحدة، لا لدور «رئيس وحدة» (الترحيل 58)
-                  for (final k in unitKeys)
-                    if (!(_role == AppRole.unitHead.db && (k == 'extracts' || k == 'contracts_procurement'))) (k, unitNames[k]!),
-                ],
-                onChanged: (v) => setState(() {
-                  _unit = v;
-                  if (v.isEmpty) _unitHead = false;
-                }),
-              ),
-              const SizedBox(height: 4),
-              Text('يكتب في سجلات وحدته، ويطّلع على باقي الوحدات.', style: TextStyle(color: sem.muted, fontSize: 12.5)),
-              if (_unit.isNotEmpty && _role != AppRole.unitHead.db)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('رئيس الوحدة'),
-                  subtitle: Text('يحذف سجلات وحدته ومرفقاتها', style: TextStyle(color: sem.muted)),
-                  value: _unitHead,
-                  onChanged: (v) => setState(() => _unitHead = v),
+              Text(p.role.summary, style: TextStyle(color: sem.muted, fontSize: 12.5)),
+              if (_hint(p) case final h?) ...[
+                const SizedBox(height: 8),
+                InfoBanner(
+                  level: p.role == AppRole.securityAuditor ? 'warning' : 'info',
+                  icon: Icons.info_outline_rounded,
+                  text: h,
                 ),
+              ],
+              if (_legacyUnit != null && _initial == (_entity, _title)) ...[
+                const SizedBox(height: 8),
+                InfoBanner(
+                  icon: Icons.account_tree_outlined,
+                  text: 'مُسنَد أيضاً إلى ${unitNames[_legacyUnit] ?? _legacyUnit}${_legacyHead ? ' رئيساً' : ''}، ويبقى كذلك ما لم تغيّر جهته.',
+                ),
+              ],
             ],
             const SizedBox(height: 8),
             SwitchListTile(
