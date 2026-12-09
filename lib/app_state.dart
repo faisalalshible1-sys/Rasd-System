@@ -488,11 +488,15 @@ class AppState extends ChangeNotifier {
     'stores:admin',
     'stores:manager',
     'stores:assets',
-    'procurement:admin',
-    'procurement:buyer',
     'maintenance:admin',
     'maintenance:manager',
   };
+
+  /// صلاحيات قسم المشتريات في مكتب العقود (الترحيل 58): أعضاؤه مسؤولو مشتريات، ورئيسه مدير النظام فيها أيضاً.
+  Set<String> get _unitScopes {
+    if (me?.unit != 'contracts_procurement') return const {};
+    return {'procurement:buyer', if (me?.unitHead ?? false) 'procurement:admin'};
+  }
 
   /// المنظومة مجمّدة (قراءة فقط) لغير المدير.
   bool get frozenForMe => settings.frozen && !isDirector;
@@ -523,22 +527,23 @@ class AppState extends ChangeNotifier {
     if (!v11Ready || r == null || r == AppRole.director || r == AppRole.securityAuditor || settings.frozen) return false;
     if (r == AppRole.internalAudit || r == AppRole.employee) return false;
     if (r == AppRole.logisticsHead && logisticsScopes.contains(scope)) return true;
+    if (_unitScopes.contains(scope)) return true;
     return grants[me?.id]?.contains(scope) ?? false;
   }
 
   /// الصلاحيات الدقيقة لمستخدم.
   Set<String> grantsOf(String userId) => grants[userId] ?? const {};
 
-  /// صلاحيات المستخدم الحالي الفعلية للعرض: الممنوحة، ومعها الضمنية لرئيس الخدمات اللوجستية،
-  /// واطلاع موظفي الخدمات اللوجستية على أقسامها الثلاثة (كما تحسبها قاعدة البيانات، الترحيل 57).
+  /// صلاحيات المستخدم الحالي الفعلية للعرض: الممنوحة، ومعها الضمنية لرئيس الخدمات اللوجستية ولقسم المشتريات،
+  /// واطلاع موظفي الخدمات اللوجستية ومكتب العقود على ما يتبعهم (كما تحسبها قاعدة البيانات، الترحيلان 57 و58).
   Set<String> get myGrants {
     final r = role;
-    final own = grantsOf(me?.id ?? '');
-    if (r == AppRole.logisticsHead) return {...own, ...logisticsScopes};
-    if (r == AppRole.deptStaff && me?.department == 'logistics') {
-      return {...own, 'stores:audit', 'maintenance:audit', 'procurement:audit'};
-    }
     if (r == AppRole.internalAudit || r == AppRole.employee || r == AppRole.securityAuditor) return const {};
+    final own = {...grantsOf(me?.id ?? ''), ..._unitScopes};
+    if (r == AppRole.logisticsHead) return {...own, ...logisticsScopes};
+    if (r == AppRole.deptStaff && me?.department == 'logistics') return {...own, 'stores:audit', 'maintenance:audit'};
+    // مكتب العقود يطّلع على المشتريات كاملة (الترحيل 58)
+    if (r == AppRole.contracts) return {...own, 'procurement:audit'};
     return own;
   }
 

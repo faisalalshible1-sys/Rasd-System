@@ -17,8 +17,8 @@ void main() {
     });
   }
 
-  test('مواصفات الأنواع الثلاثة عشر تطابق قاعدة البيانات', () {
-    expect(unitKinds.length, 13);
+  test('مواصفات الأنواع الخمسة عشر تطابق قاعدة البيانات', () {
+    expect(unitKinds.length, 15);
     for (final k in unitKinds.values) {
       expect(unitKeys.contains(k.unit), isTrue, reason: k.key);
       expect(unitKindsOf[k.unit], contains(k.key));
@@ -28,6 +28,12 @@ void main() {
     expect(unitsOfSection('planning_qa'), ['planning', 'quality_assurance', 'follow_up']);
     expect(unitsOfSection('acceptance'), ['receiving', 'quality_control']);
     expect(unitsOfSection('technical'), ['technical']);
+    // قسم الترميم بوحدتين، ووحدتا مكتب العقود بلا سجلات (الترحيل 58)
+    expect(unitsOfSection('heritage'), ['heritage', 'antiquities']);
+    expect(unitNames['heritage'], 'وحدة المباني التاريخية');
+    expect(unitKinds['antiquity_find']!.parent, 'antiquity_site');
+    expect(unitKindsOf['extracts'], isEmpty);
+    expect(unitSectionOf['contracts_procurement'], 'procurement');
     // عدم المطابقة في ضبط الجودة وتتبع الاختبار، واعتماد المواد في الشؤون الفنية
     expect(unitKinds['ncr']!.unit, 'quality_control');
     expect(unitKinds['ncr']!.parent, 'qc_test');

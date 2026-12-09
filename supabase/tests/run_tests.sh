@@ -298,3 +298,9 @@ $P -d dctest -f "$DIR/migrations/20261218000057_roles_v2.sql" >/dev/null 2>&1 ||
 $P -d dctest -1 -f "$DIR/rollbacks/20261218000057_roles_v2_down.sql" >/dev/null && echo "PASS: التراجع عن الترحيل 57"
 $P -d dctest -1 -f "$DIR/migrations/20261218000057_roles_v2.sql" >/dev/null && echo "PASS: إعادة الترحيل 57 بعد التراجع في معاملة واحدة"
 psql -h "$H" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -d dctest -f "$DIR/tests/139_roles_v2_test.sql" 2>&1 | sed 's/^psql:[^ ]* //' | grep -v '^$'
+# إعادة تنظيم الوحدات وانتقال المشتريات إلى مكتب العقود (الترحيل 58)
+$P -d dctest -f "$DIR/migrations/20261219000058_org_units_v2.sql" >/dev/null 2>&1 || $P -d dctest -f "$DIR/migrations/20261219000058_org_units_v2.sql"
+$P -d dctest -f "$DIR/migrations/20261219000058_org_units_v2.sql" >/dev/null 2>&1 || $P -d dctest -f "$DIR/migrations/20261219000058_org_units_v2.sql"
+$P -d dctest -1 -f "$DIR/rollbacks/20261219000058_org_units_v2_down.sql" >/dev/null && echo "PASS: التراجع عن الترحيل 58"
+$P -d dctest -1 -f "$DIR/migrations/20261219000058_org_units_v2.sql" >/dev/null && echo "PASS: إعادة الترحيل 58 بعد التراجع في معاملة واحدة"
+psql -h "$H" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -d dctest -f "$DIR/tests/140_org_units_v2_test.sql" 2>&1 | sed 's/^psql:[^ ]* //' | grep -v '^$'

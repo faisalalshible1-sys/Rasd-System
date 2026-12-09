@@ -136,6 +136,8 @@ class Tabs {
   static const heritageOverview = 90;
   static const heritageBuildings = 91;
   static const heritageAssessments = 92;
+  static const antiquitySites = 93;
+  static const antiquityFinds = 94;
 
   // مكتب التخطيط وضمان الجودة
   static const pqOverview = 100;
@@ -482,8 +484,15 @@ List<_Dest> _baseDestinations(AppState app, String sec) {
     final s = UnitStats(app.units, today);
     return [
       const _Dest(Tabs.heritageOverview, 'لوحة القسم', Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
-      _Dest(Tabs.heritageBuildings, 'المباني التاريخية', Icons.museum_outlined, Icons.museum_rounded, badge: s.buildingsAtRisk),
-      const _Dest(Tabs.heritageAssessments, 'تقييمات الحالة', Icons.fact_check_outlined, Icons.fact_check_rounded),
+      // وحدتا قسم الترميم (الترحيل 58): كلٌّ يرى صفحات وحدته، ورئيس القسم ورؤساء وحداته يرون الوحدتين
+      if (app.seesUnit('heritage')) ...[
+        _Dest(Tabs.heritageBuildings, 'المباني التاريخية', Icons.museum_outlined, Icons.museum_rounded, badge: s.buildingsAtRisk),
+        const _Dest(Tabs.heritageAssessments, 'تقييمات الحالة', Icons.fact_check_outlined, Icons.fact_check_rounded),
+      ],
+      if (app.seesUnit('antiquities')) ...[
+        _Dest(Tabs.antiquitySites, 'المواقع الأثرية', Icons.account_balance_outlined, Icons.account_balance_rounded, badge: s.sitesAtRisk),
+        const _Dest(Tabs.antiquityFinds, 'اللقى الأثرية', Icons.diamond_outlined, Icons.diamond_rounded),
+      ],
       ..._adminDests(app, 90),
     ];
   }
@@ -762,6 +771,10 @@ Widget _page(int id) => switch (id) {
         const UnitRecordsPage(key: ValueKey('heritage_building'), unit: 'heritage', kinds: ['heritage_building']),
       Tabs.heritageAssessments =>
         const UnitRecordsPage(key: ValueKey('heritage_assessment'), unit: 'heritage', kinds: ['heritage_assessment']),
+      Tabs.antiquitySites =>
+        const UnitRecordsPage(key: ValueKey('antiquity_site'), unit: 'antiquities', kinds: ['antiquity_site']),
+      Tabs.antiquityFinds =>
+        const UnitRecordsPage(key: ValueKey('antiquity_find'), unit: 'antiquities', kinds: ['antiquity_find']),
       Tabs.pqOverview => const UnitOverviewPage(key: ValueKey('ov-planning_qa'), section: 'planning_qa'),
       Tabs.pqPlanning => const UnitRecordsPage(key: ValueKey('planning'), unit: 'planning', kinds: ['plan'], title: 'قسم التخطيط'),
       Tabs.pqQuality => const UnitRecordsPage(key: ValueKey('quality_assurance'), unit: 'quality_assurance', kinds: ['qa_audit', 'ncr']),

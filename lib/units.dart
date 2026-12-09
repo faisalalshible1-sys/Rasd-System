@@ -24,11 +24,24 @@ String _iso(DateTime? d) =>
 /// الأقسام الأربعة في الشاشة الرئيسية بالترتيب.
 const List<String> unitSections = ['heritage', 'planning_qa', 'safety', 'acceptance'];
 
-/// الوحدات السبع بالترتيب (تطابق جدول org_units).
-const List<String> unitKeys = ['heritage', 'planning', 'quality_assurance', 'follow_up', 'safety', 'receiving', 'quality_control', 'technical'];
+/// الوحدات بالترتيب (تطابق جدول org_units). وحدتا مكتب العقود (الترحيل 58) لتنظيم موظفيه، بلا سجلات.
+const List<String> unitKeys = [
+  'heritage',
+  'antiquities',
+  'planning',
+  'quality_assurance',
+  'follow_up',
+  'safety',
+  'receiving',
+  'quality_control',
+  'technical',
+  'extracts',
+  'contracts_procurement',
+];
 
 const Map<String, String> unitNames = {
-  'heritage': 'الترميم والمباني التاريخية',
+  'heritage': 'وحدة المباني التاريخية',
+  'antiquities': 'وحدة الآثار',
   'planning': 'قسم التخطيط',
   'quality_assurance': 'قسم ضمان الجودة',
   'follow_up': 'قسم المتابعة',
@@ -36,11 +49,14 @@ const Map<String, String> unitNames = {
   'receiving': 'وحدة الاستلام',
   'quality_control': 'وحدة ضبط الجودة',
   'technical': 'قسم الشؤون الفنية',
+  'extracts': 'قسم المستخلصات',
+  'contracts_procurement': 'قسم المشتريات',
 };
 
 /// قسم كل وحدة. وحدة الشؤون الفنية تظهر داخل قسم «الشؤون الفنية» (مفتاحه في الشاشة الرئيسية docs).
 const Map<String, String> unitSectionOf = {
   'heritage': 'heritage',
+  'antiquities': 'heritage',
   'planning': 'planning_qa',
   'quality_assurance': 'planning_qa',
   'follow_up': 'planning_qa',
@@ -48,6 +64,8 @@ const Map<String, String> unitSectionOf = {
   'receiving': 'acceptance',
   'quality_control': 'acceptance',
   'technical': 'technical',
+  'extracts': 'cycle',
+  'contracts_procurement': 'procurement',
 };
 
 /// أسماء الأقسام كما تظهر في الشاشة الرئيسية.
@@ -57,6 +75,8 @@ const Map<String, String> unitSectionNames = {
   'safety': 'مكتب السلامة المهنية',
   'acceptance': 'المطابقة والاستلام',
   'technical': 'الشؤون الفنية',
+  'cycle': 'مكتب العقود',
+  'procurement': 'مكتب العقود',
 };
 
 List<String> unitsOfSection(String section) => [for (final u in unitKeys) if (unitSectionOf[u] == section) u];
@@ -64,6 +84,7 @@ List<String> unitsOfSection(String section) => [for (final u in unitKeys) if (un
 /// أنواع السجلات في كل وحدة بالترتيب.
 const Map<String, List<String>> unitKindsOf = {
   'heritage': ['heritage_building', 'heritage_assessment'],
+  'antiquities': ['antiquity_site', 'antiquity_find'],
   'planning': ['plan'],
   'quality_assurance': ['qa_audit'],
   'follow_up': ['followup_task'],
@@ -71,6 +92,8 @@ const Map<String, List<String>> unitKindsOf = {
   'receiving': ['handover', 'punch_item'],
   'quality_control': ['qc_test', 'ncr'],
   'technical': ['material_approval'],
+  'extracts': [],
+  'contracts_procurement': [],
 };
 
 // ---------------------------------------------------------------------
@@ -185,7 +208,7 @@ class UnitKind {
 const _conditionLevels = [('good', 'جيدة'), ('fair', 'متوسطة'), ('poor', 'سيئة'), ('critical', 'خطرة')];
 const _conditionTones = {'good': UnitTone.ok, 'fair': UnitTone.info, 'poor': UnitTone.wip, 'critical': UnitTone.danger};
 
-/// الأنواع الثلاثة عشر (تطابق unit_kind_spec في قاعدة البيانات).
+/// الأنواع الخمسة عشر (تطابق unit_kind_spec في قاعدة البيانات).
 const Map<String, UnitKind> unitKinds = {
   // ------------------------------------------------ الترميم والمباني التاريخية
   'heritage_building': UnitKind(
@@ -240,6 +263,59 @@ const Map<String, UnitKind> unitKinds = {
       UnitField('facades', 'الواجهات والزخارف', UnitFieldType.long, max: 2000),
       UnitField('damages', 'الأضرار وأسبابها', UnitFieldType.long, max: 2000),
       UnitField('recommendations', 'التوصيات', UnitFieldType.long, max: 2000),
+    ],
+  ),
+  // ------------------------------------------------ وحدة الآثار (الترحيل 58)
+  'antiquity_site': UnitKind(
+    key: 'antiquity_site',
+    unit: 'antiquities',
+    label: 'المواقع الأثرية',
+    single: 'موقع أثري',
+    titleLabel: 'اسم الموقع',
+    dateLabel: 'تاريخ التسجيل',
+    refLabel: 'رقم القيد',
+    statuses: [('registered', 'مسجّل'), ('documenting', 'قيد التوثيق'), ('excavating', 'قيد التنقيب'), ('protected', 'محمي')],
+    closed: {},
+    statusTones: {'registered': UnitTone.neutral, 'documenting': UnitTone.info, 'excavating': UnitTone.wip, 'protected': UnitTone.ok},
+    levels: _conditionLevels,
+    levelLabel: 'حالة الحفظ',
+    levelTones: _conditionTones,
+    ownerLabel: 'الجهة المشرفة',
+    fields: [
+      UnitField('area', 'المنطقة', UnitFieldType.text, helper: 'مثل: وسط البلاد، الصابري'),
+      UnitField('location', 'العنوان أو الإحداثيات', UnitFieldType.text),
+      UnitField('era', 'الحقبة', UnitFieldType.select,
+          options: ['ما قبل التاريخ', 'الإغريقية', 'الرومانية', 'البيزنطية', 'الإسلامية', 'العثمانية', 'غير محددة']),
+      UnitField('site_type', 'نوع الموقع', UnitFieldType.select,
+          options: ['مدينة أو مستوطنة', 'مبنى أو معبد', 'مقبرة', 'سور أو تحصين', 'موقع تحت الماء', 'أخرى']),
+      UnitField('grade', 'درجة الحماية', UnitFieldType.select, options: ['مسجّل وطنياً', 'مسجّل محلياً', 'مقترح للتسجيل', 'غير مصنّف']),
+      UnitField('area_m2', 'المساحة (م²)', UnitFieldType.number),
+      UnitField('threats', 'المخاطر المحيطة', UnitFieldType.long, max: 2000),
+      UnitField('description', 'الوصف', UnitFieldType.long, max: 2000),
+    ],
+  ),
+  'antiquity_find': UnitKind(
+    key: 'antiquity_find',
+    unit: 'antiquities',
+    label: 'اللقى الأثرية',
+    single: 'لقية أثرية',
+    titleLabel: 'وصف اللقية',
+    dateLabel: 'تاريخ العثور',
+    refLabel: 'رقم السجل',
+    statuses: [('registered', 'مسجّلة'), ('under_conservation', 'قيد الصيانة'), ('stored', 'محفوظة'), ('delivered', 'مسلَّمة')],
+    closed: {'delivered'},
+    statusTones: {'registered': UnitTone.neutral, 'under_conservation': UnitTone.wip, 'stored': UnitTone.info, 'delivered': UnitTone.ok},
+    levels: _conditionLevels,
+    levelLabel: 'حالة الحفظ',
+    levelTones: _conditionTones,
+    parent: 'antiquity_site',
+    parentRequired: true,
+    ownerLabel: 'مكتشفها',
+    fields: [
+      UnitField('material', 'المادة', UnitFieldType.select, options: ['فخار', 'حجر', 'معدن', 'زجاج', 'عملة', 'عظم', 'أخرى']),
+      UnitField('dimensions', 'الأبعاد', UnitFieldType.text, max: 80),
+      UnitField('storage', 'مكان الحفظ', UnitFieldType.text),
+      UnitField('description', 'الوصف', UnitFieldType.long, max: 2000),
     ],
   ),
   // ------------------------------------------------ قسم التخطيط
@@ -691,6 +767,13 @@ class UnitStats {
   int get underRestoration => _count('heritage_building', (r) => r.status == 'under_restoration');
   int get restored => _count('heritage_building', (r) => r.status == 'restored');
   int get assessmentsThisYear => _count('heritage_assessment', (r) => _thisYear(r.recDate));
+
+  // ------------------------------------------------ وحدة الآثار
+  int get antiquitySites => index.ofKind('antiquity_site').length;
+  int get sitesAtRisk => _count('antiquity_site', (r) => r.level == 'poor' || r.level == 'critical');
+  int get sitesExcavating => _count('antiquity_site', (r) => r.status == 'excavating');
+  int get finds => index.ofKind('antiquity_find').length;
+  int get findsUnderConservation => _count('antiquity_find', (r) => r.status == 'under_conservation');
 
   /// أحدث تقييم للمبنى (بتاريخ التقييم).
   UnitRecord? latestAssessment(String buildingId) {
