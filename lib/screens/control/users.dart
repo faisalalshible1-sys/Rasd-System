@@ -344,7 +344,9 @@ class _UserEditorState extends State<_UserEditor> {
               items: [('', 'اختر الدور'), for (final r in _roles) (r.db, r.label)],
               onChanged: (v) => setState(() {
                 _role = v;
-                if (v == AppRole.unitHead.db && _unit.isEmpty) _unit = unitKeys.first;
+                if (v == AppRole.unitHead.db && (_unit.isEmpty || _unit == 'extracts' || _unit == 'contracts_procurement')) {
+                  _unit = unitKeys.first;
+                }
               }),
             ),
             if (parseRole(_role) != null) ...[
@@ -404,7 +406,12 @@ class _UserEditorState extends State<_UserEditor> {
               SelectField(
                 label: 'الوحدة',
                 value: _unit,
-                items: [if (_role != AppRole.unitHead.db) ('', 'دون وحدة'), for (final k in unitKeys) (k, unitNames[k]!)],
+                items: [
+                  if (_role != AppRole.unitHead.db) ('', 'دون وحدة'),
+                  // وحدتا مكتب العقود لدور «مكتب العقود» مع رئاسة الوحدة، لا لدور «رئيس وحدة» (الترحيل 58)
+                  for (final k in unitKeys)
+                    if (!(_role == AppRole.unitHead.db && (k == 'extracts' || k == 'contracts_procurement'))) (k, unitNames[k]!),
+                ],
                 onChanged: (v) => setState(() {
                   _unit = v;
                   if (v.isEmpty) _unitHead = false;

@@ -51,6 +51,8 @@ Color unitToneColor(BuildContext context, UnitTone t) {
 IconData unitKindIcon(String kind) => switch (kind) {
       'heritage_building' => Icons.museum_outlined,
       'heritage_assessment' => Icons.fact_check_outlined,
+      'antiquity_site' => Icons.account_balance_outlined,
+      'antiquity_find' => Icons.diamond_outlined,
       'plan' => Icons.flag_outlined,
       'qa_audit' => Icons.manage_search_rounded,
       'ncr' => Icons.report_gmailerrorred_outlined,
@@ -67,6 +69,7 @@ IconData unitKindIcon(String kind) => switch (kind) {
 
 IconData unitIcon(String unit) => switch (unit) {
       'heritage' => Icons.museum_outlined,
+      'antiquities' => Icons.account_balance_outlined,
       'planning' => Icons.flag_outlined,
       'quality_assurance' => Icons.verified_outlined,
       'follow_up' => Icons.track_changes_rounded,
@@ -631,6 +634,11 @@ class UnitOverviewPage extends StatelessWidget {
           ('قيد الترميم', '${s.underRestoration}', '${s.restored} مُرمَّم', UnitTone.wip, Icons.construction_rounded),
           ('تقييمات هذا العام', '${s.assessmentsThisYear}', null, UnitTone.neutral, Icons.fact_check_outlined),
         ],
+      'antiquities' => [
+          ('المواقع الأثرية', '${s.antiquitySites}', '${s.sitesExcavating} قيد التنقيب', UnitTone.info, Icons.account_balance_outlined),
+          ('بحالة سيئة أو خطرة', '${s.sitesAtRisk}', 'حسب حالة حفظ الموقع', bad(s.sitesAtRisk), Icons.warning_amber_rounded),
+          ('اللقى الأثرية', '${s.finds}', '${s.findsUnderConservation} قيد الصيانة', UnitTone.neutral, Icons.diamond_outlined),
+        ],
       'planning' => [
           ('خطط قيد التنفيذ', '${s.activePlans}', null, UnitTone.info, Icons.flag_outlined),
           ('متوسط إنجازها', pct(s.avgActiveProgress), 'للخطط قيد التنفيذ', UnitTone.ok, Icons.trending_up_rounded),
@@ -683,6 +691,7 @@ class UnitOverviewPage extends StatelessWidget {
   /// صفحة الوحدة في القائمة (لفتحها من بطاقة المؤشرات).
   static int tabOf(String unit) => switch (unit) {
         'heritage' => 91,
+        'antiquities' => 93,
         'planning' => 101,
         'quality_assurance' => 102,
         'follow_up' => 103,

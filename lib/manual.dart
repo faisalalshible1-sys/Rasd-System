@@ -115,7 +115,7 @@ List<ManualChapter> manualChaptersFor(bool Function(String section) sees) => [
 const String manualChangelogAsset = 'assets/manual/changelog.md';
 
 /// تاريخ آخر تحديث لمحتوى الدليل (يُحدَّث مع كل تعديل على الفصول).
-const String manualUpdated = '2026/12/06';
+const String manualUpdated = '2026/12/09';
 
 ManualChapter? manualChapter(String id) {
   for (final c in manualChapters) {
@@ -196,6 +196,8 @@ const Map<int, String> manualTabAnchors = {
   90: '19_heritage',
   91: '19_heritage',
   92: '19_heritage',
+  93: '19_heritage',
+  94: '19_heritage',
   98: '23_admin',
   99: '23_admin',
   // مكتب التخطيط وضمان الجودة
